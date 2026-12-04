@@ -1,0 +1,4 @@
+# p14: pagina de datos de la ROM
+D 0x4000 0x5508 imagen_partida3 La pantalla de la partida: el final (0x1508 bytes, pagina 0x0E)
+D 0x5508 0x5510 resto_p14 Ocho bytes que el programa no lee tras la pantalla de la partida (con forma de RLE: la imagen original seria algo mas larga)
+D 0x5510 0x6000 imagen_final1 La imagen del final de nivel en RLE (prog:9170, prog:90C6): primera parte

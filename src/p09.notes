@@ -1,0 +1,2 @@
+# p09: pagina de datos de la ROM
+D 0x4000 0x6000 imagen_eleccion2 La imagen de la pantalla de eleccion: segunda parte (0x2971 bytes con la anterior)

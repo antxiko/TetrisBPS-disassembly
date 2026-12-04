@@ -1,0 +1,2 @@
+# p13: pagina de datos de la ROM
+D 0x4000 0x6000 imagen_partida2 La pantalla de la partida: segunda parte (0x3F71 bytes con la anterior)

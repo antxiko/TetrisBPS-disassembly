@@ -1,0 +1,8 @@
+# p04: pagina de datos de la ROM
+D 0x4000 0x46F9 cancion2_fin El resto de la cancion 2 (TECHNOTRIS), que empieza al final de la pagina 3 (prog:8ECA copia 4 KB desde p03:5B20)
+D 0x46F9 0x4830 resto_c2 311 bytes con forma de partitura (empieza con 33 ordenes 0xF5 y sigue con notas) que no lee ninguna pista: un trozo de la cancion 2 que quedo sin usar
+D 0x4830 0x5339 cancion4 Cancion 4 (TROIKA): prog:8EF0 la copia a 0x3000. Tabla (arreglo FM y PSG), 10 pistas de FM y 3 de PSG
+D 0x5339 0x5340 hueco_c4_c3 Ceros entre canciones
+D 0x5340 0x5AEB cancion3 Cancion 3 (KARINKA): prog:8EDF. 9 pistas de FM y 3 de PSG
+D 0x5AEB 0x5AF0 hueco_c3_c5 Ceros entre canciones
+D 0x5AF0 0x6000 cancion5_principio Cancion 5 (RE.A, la musica del final de ronda): prog:8F01 copia desde aqui y sigue en la pagina 5

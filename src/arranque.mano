@@ -1,0 +1,30 @@
+# arranque: los primeros 256 bytes de la ROM (pagina 0, en 0x4000 al encender). Pone RAM en 0x8000-0xBFFF y copia alli
+# el programa (ROM 0x0100-0x5FFF -> 0x8000-0xDEFF); luego salta a el.
+D 0x4000 0x4010 cabecera Cabecera de cartucho: "AB", INIT = 0x4010, sin STATEMENT, DEVICE ni TEXT
+L 0x4010 init INIT del cartucho: busca la ranura de la RAM (la de la pagina 3), la pone en la pagina 2 y copia el programa
+C 0x4010 la pila bajo las variables de la BIOS
+C 0x4013 las ranuras de ahora
+C 0x4015 se guardan en F373
+C 0x4018 la de la pagina 3: la RAM
+C 0x401C EXPTBL: esta expandida?
+C 0x4029 si: su subranura (SLTTBL, FCC5)
+C 0x4036 bit 7: expandida
+C 0x4039 la ranura de la RAM, en F372 (el programa la vuelve a leer en 88BA)
+C 0x403C ENASLT: la RAM en la pagina 2 (0x8000-0xBFFF)
+C 0x4043 pagina 0 de la ROM en 0x6000
+C 0x4048 su 0x0100-0x1FFF a 0x8000
+C 0x4053 pagina 1: 0x2000-0x3FFF a 0x9F00
+C 0x4060 pagina 2: 0x4000-0x5FFF a 0xBF00
+C 0x406D al programa en la RAM (inicio)
+D 0x4070 0x4100 arranque_relleno Ceros hasta 0x40FF: lo que sigue (ROM 0x0100) es el programa
+C 0x401A a los bits 0-1
+C 0x4020 HL = EXPTBL + ranura
+C 0x4025 bit 7: la ranura esta expandida
+C 0x402F la subranura de la pagina 3
+C 0x4038 + la ranura
+C 0x404B destino 0x8000
+C 0x404E 0x1F00 bytes (sin la cabecera ni este codigo)
+C 0x4058 0x6000-0x7FFF de la pagina 1
+C 0x405B 8 KB, detras de lo anterior
+C 0x4065 0x6000-0x7FFF de la pagina 2
+C 0x4068 8 KB

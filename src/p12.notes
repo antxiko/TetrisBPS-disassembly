@@ -1,0 +1,3 @@
+# p12: pagina de datos de la ROM
+D 0x4000 0x408F imagen_eleccion5 La imagen de la pantalla de eleccion: los ultimos 0x8F bytes (pagina 0x0C)
+D 0x408F 0x6000 imagen_partida1 La pantalla de la partida en RLE de pareja de colores (prog:90E9, prog:911C): primera parte

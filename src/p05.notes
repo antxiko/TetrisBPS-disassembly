@@ -1,0 +1,9 @@
+# p05: pagina de datos de la ROM
+D 0x4000 0x4222 cancion5_fin El resto de la cancion 5 (RE.A)
+D 0x4222 0x4230 hueco_c5_c6 Ceros entre canciones
+D 0x4230 0x49E6 cancion6 Cancion 6 (RE.B): prog:8F16. 9 pistas de FM y 3 de PSG
+D 0x49E6 0x49F0 hueco_c6_c1 Ceros entre canciones
+D 0x49F0 0x53D2 cancion1 Cancion 1 (TITLE, la de la presentacion): prog:8EB5. 8 pistas de FM y 3 de PSG
+D 0x53D2 0x53E0 hueco_c1_c0 Ceros entre canciones
+D 0x53E0 0x5DC4 cancion0 Cancion 7 (HIGH SCORE en la prueba de sonido): prog:8EA4, el caso por defecto de musica_copia (cualquier numero que no sea 1-6). 10 pistas de FM y 3 de PSG
+D 0x5DC4 0x6000 hueco_p05 Ceros hasta el final de la pagina

@@ -1,0 +1,2 @@
+# p11: pagina de datos de la ROM
+D 0x4000 0x6000 imagen_eleccion4 La imagen de la pantalla de eleccion: cuarta parte (pagina 0x0B, 8 KB)

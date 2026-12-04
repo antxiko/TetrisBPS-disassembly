@@ -1,0 +1,571 @@
+# p03: la pagina 3 de la ROM, que prog:81B9 copia entera a la RAM de la pagina 0 (0x1000-0x2FFF). El motor de musica
+# de Goblin Sound (firmado "ODA-Q"): 9 canales de FM (MSX-MUSIC, puertos 0x7C/0x7D, si lo encuentra) y 3 de PSG
+# (por WRTPSG, 0x0093, que el programa pone en la RAM de la pagina 0 apuntando a prog:8E57). Cada cancion trae dos
+# arreglos: uno para FM y otro para PSG. Las canciones las copia el programa a 0x3000 (prog:8E89).
+B 0x1000 ===== Entradas: 0x1000 una orden (A), 0x1003 un cuadro (desde la interrupcion) =====
+L 0x1000 entrada_orden Una orden al motor en A (BC el dato): 0-15 por la tabla 1264; 0x10 en adelante una cancion; 0x80 en adelante un efecto. Vuelve lo que de la orden en A
+L 0x1003 entrada_cuadro Un cuadro del motor: la cola de ordenes y la musica (lo llama la interrupcion, ranura 0 de prog:8951)
+D 0x1006 0x1042 firma "ODA-Q (C) Copyright 1988  Goblin Sound  All Rights Reserved." y dos ceros
+D 0x1042 0x1044 motor_estado 1042: 0xFF si hay FM (MSX-MUSIC); 1043: el motor esta ocupado (no se entra dos veces)
+L 0x1044 iniciar Orden 0: busca el MSX-MUSIC, vacia la cola, GICINI (silencio del PSG), lee el registro 7 del PSG y pone los 12 canales a cero
+C 0x1049 busca el OPLL en las ranuras: acarreo si no esta
+C 0x104C 1042 = 0xFF si lo hay, 0 si no
+C 0x1055 la cola vacia
+C 0x1058 GICINI (en la RAM: prog:8E47)
+C 0x105B el registro 7 del PSG (mezclador)
+C 0x1060 se guarda
+C 0x1063 los canales a cero
+L 0x106C orden Ejecuta la orden A ya (1144) y devuelve su resultado en A
+C 0x106E la orden
+L 0x1076 cuadro Si el motor no esta ocupado: la cola de ordenes (1158) y la musica de este cuadro (14E4), con las interrupciones abiertas
+C 0x1077 ocupado?
+C 0x107D marca de ocupado
+C 0x1081 deja entrar otras interrupciones
+C 0x1087 las ordenes que esperaban
+C 0x108A el cuadro de musica
+C 0x1092 libre
+B 0x1099 ===== Buscar el MSX-MUSIC (OPLL) =====
+L 0x1099 busca_opll Recorre las 4 ranuras (y sus subranuras) buscando "APRLOPLL" (el MSX-MUSIC de dentro) o "PAC2OPLL" (el FM-PAC); sin acarreo si lo encuentra
+C 0x109D expandida?
+C 0x10A1 no: mira la ranura
+C 0x10A7 si: las 4 subranuras
+C 0x10BB no hay: acarreo
+L 0x10BD mira_ranura Mira si la ranura A tiene el OPLL: "APRLOPLL" en 0x4018, o "PAC2OPLL" y entonces enciende el FM-PAC (0x7FF6 = 1)
+C 0x10C0 "APRLOPLL"
+C 0x10C8 si es un FM-PAC: escribe 1 en su 0x7FF6 para encender los puertos (WRSLT)
+C 0x10D4 "PAC2OPLL"
+D 0x10DE 0x10EE firmas_opll "APRLOPLL" y "PAC2OPLL": las firmas del MSX-MUSIC interno y del FM-PAC en su 0x4018
+L 0x10EE compara_firma Compara los 8 bytes de la ranura C desde 0x4018 (RDSLT) con DE: sin acarreo si son iguales
+C 0x10F6 RDSLT (en la RAM: prog:8E65)
+D 0x1106 0x1139 cola Cola de ordenes: 1106 hay ordenes, 1107 la primera, 1108 la siguiente libre; 16 de 3 bytes (orden y BC) desde 1109
+L 0x1139 cola_vacia Vacia la cola de ordenes
+L 0x1144 orden_ya La orden A: 0-15 por la tabla de 1264 (la primera palabra: lo que se hace al momento); 16 en adelante, a la cola (11A1)
+C 0x1149 la ficha de 4 bytes de la orden
+L 0x1158 cola_corre Ejecuta las ordenes de la cola, una a una, con su BC
+L 0x117D orden_ahora Ejecuta la orden A con BC: 0x80 en adelante efecto (1618), 0x10-0x7F cancion A - 0x10 (1479), 0-15 la segunda palabra de su ficha en 1264
+C 0x117F un efecto: la ficha del efecto (26FB + 2 * A)
+C 0x118A una cancion
+L 0x11A1 a_la_cola Las ordenes que no se hacen al momento: si el motor esta libre, ahora; si esta ocupado (dentro de un cuadro), a la cola
+C 0x11BF ocupado: a la cola con las interrupciones cerradas
+L 0x11F1 orden_7 Orden 7: BC = la tabla de canciones (prog:8DFF la pone en 0x3000)
+L 0x11F6 orden_8 Orden 8: BC = por donde va la cancion (143C), A bit 7 = hay ordenes en cola
+L 0x1200 orden_9 Orden 9: A = el estado del fundido (+1 si suena) y bit 7 la cola
+L 0x1213 orden_10 Orden 10: A = 0xFF si hay FM
+L 0x1217 orden_nada Ordenes 11-15: nada
+L 0x1218 orden_2 Orden 2: corta: volumen 0 y estado 3 (callado)
+L 0x1224 orden_3 Orden 3: volumen 15 y estado 0; marca los 12 canales para repintar
+L 0x1246 orden_6 Orden 6: el efecto C con el valor B
+L 0x124F orden_ret `ret`: la parte "en cola" de las ordenes que no tienen
+L 0x1250 cola_sitio HL = 1109 + 3 * A: el sitio A de la cola
+L 0x125B efecto_ficha HL = 26FB + 2 * A: la ficha del efecto A (A >= 0x80)
+D 0x1264 0x12A4 ordenes Las 16 ordenes: dos palabras cada una (la rutina al momento y la de la cola). 0 iniciar, 1 parar, 2 cortar, 3 volumen, 4 fundido de salida, 5 de entrada, 6 efecto, 7 tabla de canciones, 8/9 estado, 10 hay FM
+D 0x12A4 0x1448 canales Las fichas de los 12 canales (9 de FM y 3 de PSG): estado, nota, duracion, instrumento, volumen, envolventes...
+B 0x1448 ===== Parar, empezar una cancion, el cuadro =====
+L 0x1448 parar Orden 1: los 12 canales a cero (con su numero 0-11), volumen 15, sin cancion; calla el PSG y el FM
+C 0x144E cada ficha: estado a 0 y su numero de canal
+C 0x1465 sin cancion
+C 0x146E el PSG callado
+C 0x1476 y el FM
+L 0x1479 cancion La cancion A (0x10 + n en la orden): su ficha en la tabla (1446): la primera palabra si hay FM, la segunda si no; cada pista (canal y direccion) a su canal; tempo inicial 0xCC
+C 0x1479 los 12 canales: fuera de servicio hasta que les llegue pista
+C 0x148B 4 bytes por cancion
+C 0x1490 sin FM: el arreglo de PSG (la segunda palabra)
+C 0x14A1 cada pista: canal (0xFF fin) y direccion
+C 0x14AC la ficha del canal (166A + 2 * canal)
+C 0x14C0 el canal empieza en esa direccion (1688)
+C 0x14CC el tempo: 0xCC, y la cuenta de pulsos a 1
+L 0x14E4 cuadro_musica Un cuadro: el fundido, el tempo (cada 0x60 de cuenta, un pulso) y en cada pulso los 12 canales leen su partitura (16B7); despues los 9 de FM (1D48) y los 3 de PSG (194A) mandan sus registros
+C 0x14E7 callado (3): nada
+C 0x14F5 la cuenta del tempo: + 143F
+C 0x1509 cada 0x60, un pulso mas
+C 0x1528 los 12 canales: su partitura
+C 0x154C si hay FM, los 9 canales de FM a sus registros
+C 0x1573 los 3 de PSG
+L 0x1595 orden_4 Orden 4: fundido de salida con la velocidad B
+L 0x15A4 orden_5 Orden 5: fundido de entrada con la velocidad B
+L 0x15C7 fundido Un paso del fundido: cada tanto, el volumen general (1442) baja (4) o sube (5); al llegar a 0 corta
+L 0x160D callar Calla el PSG (1ABE) y, si lo hay, el FM (2074)
+L 0x1618 efecto Pone el efecto: el canal A a sonar con la ficha C
+L 0x1634 nota_fuera Quita la nota del canal (bandera 6 de C) y la marca para repintar
+L 0x164A fm_escribe Registro E del OPLL = D (puertos 0x7C y 0x7D, con esperas)
+L 0x1659 psg_escribe Registro E del PSG = D (WRTPSG)
+L 0x1662 psg_lee D = registro E del PSG (RDPSG)
+D 0x166A 0x1683 canal_tabla Los punteros a las 12 fichas de canal (166A: 9 de FM; 167C: 3 de PSG) y 1682 una variable de la partitura (saltos condicionados)
+L 0x1683 cond_cero La variable de los saltos condicionados (1682) a 0
+L 0x1688 canal_empieza El canal (IX) empieza su partitura en DE: duracion 0, sin vuelta, instrumento por defecto (3 en FM, 0x21 en PSG)
+B 0x16B7 ===== La partitura: un pulso de un canal =====
+L 0x16B7 partitura Un pulso del canal IX: baja la duracion de la nota; cuando se acaba lee bytes de la partitura: < 0xC0 nota, 0xC0-0xD7 silencio, 0xD8-0xEF nota con duracion, 0xF0-0xFF ordenes (tabla 17A5)
+C 0x16B8 la duracion de la nota soltada (gate)
+C 0x16C8 la duracion de la nota
+C 0x16D8 el byte siguiente de la partitura
+C 0x16E5 0xC0-0xD7: silencio de A - 0xBF pulsos
+C 0x16F5 0xD8-0xEF: nota y duracion en el byte siguiente
+C 0x1719 < 0xC0: nota (bits 0-1 octava, el resto la duracion) y otro byte con el tono
+L 0x1795 partitura_orden Las ordenes 0xF0-0xFF de la partitura: tabla de 16 palabras en 17A5
+D 0x17A5 0x17C5 partitura_ordenes Las 16 ordenes de la partitura: F0 llamar, F1 saltar, F2 volver, F3 condicion, F4 salto condicionado, F5 tempo, F6 volumen, F7 instrumento, F8 transporte, F9 envolvente de tono, FA envolvente de volumen, FB, FC ruido, FD sin ruido, FE silencio, FF fin
+L 0x17C5 orden_llamar F0: llama a la direccion (vuelve con F2)
+L 0x17D8 orden_saltar F1: salta a la direccion
+L 0x17DF orden_volver F2: vuelve de una llamada; si no hay, la pista acaba (y si acaban todas, la cancion)
+L 0x1821 orden_cond F3: cambia la variable de condicion (and, xor; con bit 7 mezcla el registro R: al azar)
+L 0x1838 orden_si F4: salto relativo si la condicion da 0
+L 0x184C orden_silencio_30 Silencio de 0x30 pulsos
+L 0x1851 orden_tempo F5: el tempo (143F)
+L 0x185C orden_volumen F6: el volumen del canal
+L 0x1864 orden_instrumento F7: el instrumento (FM 3-0x20, PSG 0x21-0x34)
+L 0x1897 orden_transporte F8: transporte de las notas
+L 0x189F orden_env_tono F9: envolvente de tono
+L 0x18AB orden_env_volumen FA: envolvente de volumen
+L 0x18BD orden_fb FB: nada (1A47)
+L 0x18C3 orden_ruido FC: con ruido (ficha +0x1E = 0x20)
+L 0x18CA orden_sin_ruido FD: sin ruido
+L 0x18D1 nota_pon Pone la nota leida: duraciones y marcas de repintar
+L 0x18E9 nota_fin Fin del pulso del canal: lo que hay que mandar a los registros
+D 0x191D 0x191F psg_mezcla 191D: el registro 7 del PSG que se manda; 191E: la forma de la envolvente
+L 0x191F psg_parar Los 3 canales de PSG a cero y el PSG callado
+B 0x194A ===== Un canal de PSG a sus registros =====
+L 0x194A psg_canal El canal de PSG (IX) a los registros: tono (con su envolvente), volumen (con la suya), ruido
+C 0x1985 las envolventes de tono y de volumen
+C 0x19AF la nota + el transporte
+C 0x19C2 la tabla de periodos del PSG (1AAA)
+C 0x19E9 y se divide por 2^octava saltando dentro de la escalera de `srl` (19F6)
+L 0x19EA tono_grave Nota por debajo: el periodo mas grave
+L 0x19F0 tono_agudo Nota por encima: el periodo mas agudo
+C 0x1A0D registros 0-5 del PSG: el periodo del canal
+C 0x1A24 el volumen: canal + nota + fundido + envolvente
+C 0x1A3D registros 8-10
+L 0x1A47 nada_1a47 `ret`
+L 0x1A48 instrumento_psg El instrumento A del PSG (tabla 2727): su envolvente de volumen y de tono
+L 0x1A8C psg_ruido_on El canal con ruido (registro 7)
+L 0x1A92 psg_ruido_off El canal sin ruido (registro 7)
+L 0x1ABE psg_callar Registros 8, 9 y 10 a 0 y el 7 sin tono ni ruido
+D 0x1ADA 0x1D1A psg_tablas Tablas del PSG: periodos de las notas (1AAA en adelante), la escalera de octavas (1B9A) e instrumentos
+D 0x1D1A 0x1D23 fm_ritmo Variables del FM: 1D1A-1D1C volumenes de la bateria, 1D1D el registro 0x0E (modo ritmo)
+L 0x1D23 fm_parar Los 9 canales de FM a cero y el FM callado
+B 0x1D48 ===== Un canal de FM a sus registros =====
+L 0x1D48 fm_canal El canal de FM (IX) a los registros del OPLL: instrumento, volumen (0x30 + canal), tono y nota (0x10/0x20 + canal); en modo ritmo los canales 6-8 son la bateria
+C 0x1DD7 registro 0x30 + canal: instrumento y volumen
+C 0x1F0C registro 0x20 + canal: octava, nota encendida y el bit alto del tono
+C 0x1F14 registro 0x10 + canal: el tono
+L 0x1F4A instrumento_fm El instrumento A del FM: de los de serie (nibble alto) o uno propio de 8 bytes (2879) a los registros 0-7; o la bateria (modo ritmo)
+L 0x1FEA fm_ritmo_on Modo ritmo del OPLL (registro 0x0E = 0x20) con los tonos de la bateria
+L 0x2038 fm_ritmo_off Sale del modo ritmo
+L 0x2074 fm_callar Los 9 canales de FM sin nota (registros 0x20-0x28) y la bateria callada
+D 0x20B0 0x231A fm_tablas Tablas del FM: la bateria (20B6, 20D0), los tonos de las notas (21B6) y las octavas (219A)
+B 0x231A ===== Envolventes =====
+L 0x231A env_cero Envolvente de tono del canal a cero
+L 0x232C env_tono_empieza Empieza la envolvente de tono del canal (si tiene)
+L 0x2365 env_fin Fin de la envolvente: quita la nota si hace falta
+L 0x236D env_tono_pon Pone la envolvente de tono DE (orden F9)
+L 0x237D env_tono_quita Sin envolvente de tono
+L 0x2389 env_tono_paso Un paso de la envolvente de tono: suma el desplazamiento y lee la tabla (E0-EF valor, FC efecto, FD repetir, FE saltar, FF fin)
+D 0x244B 0x2549 env_tablas Tablas de las envolventes (24C9: los pasos)
+L 0x2549 env_vol_cero Envolvente de volumen del canal a cero
+L 0x2559 env_vol_empieza Empieza la envolvente de volumen
+L 0x2588 env_vol_suelta La nota soltada: la parte final de la envolvente de volumen
+L 0x25A9 env_vol_quita Sin envolvente de volumen
+L 0x25B3 env_vol_paso Un paso de la envolvente de volumen (y de la de ruido: registro 6): F0 ruido, F1 sin ruido, F2 envolvente del PSG (registros 11-13), FD repetir, FE saltar, FF fin
+L 0x2720 env_vol_guarda Guarda por donde va la envolvente de volumen
+D 0x2727 0x2B20 instrumentos Los instrumentos (2727, 4 bytes cada uno: envolventes de tono y de volumen), los de FM propios (2879, 8 bytes para los registros 0-7 del OPLL), los efectos (27FB en adelante) y sus datos
+D 0x2B20 0x3000 cancion2_principio El principio de la cancion 2 (TECHNOTRIS, ROM 0x07B20-0x086F8): prog:8ECA la copia de aqui (pagina 3) y de la 4 a 0x3000. En el motor no se usa: el motor lee la copia
+C 0x10A9 4 subranuras
+C 0x10AF la subranura siguiente
+C 0x10B3 la ranura
+C 0x10B5 la ranura siguiente de EXPTBL
+C 0x10B7 las 4
+C 0x10CB el valor 1
+C 0x10CE WRSLT (en la RAM: prog:8E77)
+C 0x10EE la firma va en 0x4018 de la ranura
+C 0x10FC igual?
+C 0x10FE distinta: acarreo
+C 0x1104 las 8 iguales: sin acarreo
+C 0x1139 nada en cola
+C 0x1144 0-15?
+C 0x1157 a la rutina de la orden
+C 0x1158 desde la primera de la cola
+C 0x115D hasta la libre
+C 0x1160 la orden de ese sitio
+C 0x1168 se ejecuta
+C 0x116E la siguiente (16 sitios en circulo)
+C 0x1178 cola vacia
+C 0x1181 la ficha del efecto
+C 0x1187 a sonar
+C 0x1190 la cancion
+C 0x1193 una orden de 0-15: su segunda palabra
+C 0x11A2 el motor esta en un cuadro?
+C 0x11A8 libre: se hace ya
+C 0x11C4 hay ordenes en cola
+C 0x11C9 el sitio libre
+C 0x11D1 la orden y su BC
+C 0x11D6 el siguiente sitio libre
+C 0x11E1 si alcanza a la primera, se pierde la mas vieja
+C 0x11EE las interrupciones como estaban
+C 0x11F1 la tabla de canciones
+C 0x11F6 por donde va
+C 0x11FA hay cola?
+C 0x1200 suena algo?
+C 0x1207 el estado del fundido + 1
+C 0x120C con la cola en el bit 7
+C 0x1213 hay FM?
+C 0x1218 volumen 0
+C 0x121C estado 3: callado
+C 0x1224 volumen 15
+C 0x1229 sin fundido
+C 0x122D los 12 canales
+C 0x1237 sin silencio
+C 0x123C a repintar volumen, tono e instrumento
+C 0x1246 el efecto C
+C 0x124C con B, a sonar
+C 0x1250 3 * A
+C 0x1253 + 1109
+C 0x125B 2 * A
+C 0x125F + 26FB
+C 0x144E la ficha del canal
+C 0x1452 estado y marcas a 0
+C 0x1457 el numero del canal
+C 0x145C sin fundido
+C 0x1460 volumen 15
+C 0x146B la condicion a 0
+C 0x1471 hay FM?
+C 0x1483 fuera de servicio
+C 0x1486 sin nota
+C 0x149D la direccion de la cancion
+C 0x14A1 la pista siguiente
+C 0x14A2 0xFF: no hay mas
+C 0x14A7 su direccion
+C 0x14D1 tempo 0xCC
+C 0x14D8 pulso 1
+C 0x14DF la cuenta a 0
+C 0x14E4 el fundido
+C 0x14ED suena?
+C 0x14F8 la fraccion del tempo
+C 0x1502 pulsos de este cuadro
+C 0x150F 0x60 de cuenta: un pulso de la cancion
+C 0x1516 los pulsos de la cancion: + 1 (hasta 0x7FFF)
+C 0x1536 cuantos pulsos han pasado
+C 0x153D canal en marcha?
+C 0x1595 callado: nada
+C 0x159B volumen 0: nada
+C 0x15A0 estado 1: bajando
+C 0x15A4 sin fundido: nada
+C 0x15A9 volumen 15: nada
+C 0x15AF estado 2: subiendo
+C 0x15B1 la velocidad: 16 como poco
+C 0x15B8 negativa
+C 0x15BD la mitad, la cuenta de partida
+C 0x15C7 hay fundido?
+C 0x15CF la cuenta: + 16
+C 0x15D7 al pasar: recarga
+C 0x15DF bajando?
+C 0x15E5 volumen - 1
+C 0x15E8 en 0: callar
+C 0x15EB y estado 3
+C 0x15F2 subiendo: volumen + 1
+C 0x15F8 en 15: sin fundido
+C 0x15FC los 12 canales: volumen por mandar
+C 0x1610 hay FM?
+C 0x1618 la ficha del canal A
+C 0x1623 con efecto
+C 0x162A todo por mandar
+C 0x162E el instrumento del efecto
+C 0x1634 sin nota
+C 0x1636 todo por mandar
+C 0x163E PSG (9-11)?
+C 0x164B el registro
+C 0x1650 el valor
+C 0x1653 la espera que pide el OPLL
+C 0x165A A = el registro
+C 0x165C WRTPSG (en la RAM: prog:8E57)
+C 0x1663 A = el registro
+C 0x1664 RDPSG (en la RAM: prog:8E5F)
+C 0x1683 la condicion
+C 0x1688 sin silencio: instrumento por mandar
+C 0x168E en marcha, con nota sonando
+C 0x1694 la partitura
+C 0x169A sin vuelta ni duracion
+C 0x16A4 sin soltar
+C 0x16A8 FM o PSG?
+C 0x16AD FM: instrumento 3
+C 0x16B1 PSG: instrumento 0x21
+C 0x16BB sin soltar?
+C 0x16BF los pulsos que han pasado
+C 0x16C6 se suelta
+C 0x16CB los pulsos que han pasado
+C 0x16CF queda nota: nada mas
+C 0x16DA 0xD8 en adelante?
+C 0x16DE 0xF0 en adelante: una orden
+C 0x16EA los pulsos del silencio
+C 0x16ED sin nota
+C 0x16F9 nota nueva
+C 0x16FD el byte de la duracion
+C 0x1709 la octava
+C 0x170F la nota + el transporte
+C 0x171D nota nueva
+C 0x1724 la octava
+C 0x172B el tono
+C 0x1730 + el transporte
+C 0x1736 la duracion de soltar: segun los bits altos del tono (1/8, 1/4, 3/8, 1/2, 5/8, 3/4, 7/8 o entera)
+C 0x1787 al menos 1
+C 0x178A el resultado
+C 0x17A3 la orden
+C 0x17C5 la direccion
+C 0x17C9 la vuelta
+C 0x17D0 con envolvente de tono: se quita
+C 0x17D8 la direccion
+C 0x17DF hay vuelta?
+C 0x17E9 si: alli, y se borra
+C 0x17F4 el canal se para
+C 0x17FC los 12 canales: queda alguno en marcha?
+C 0x1812 ninguno: la cancion acabo
+C 0x1818 volumen 15
+C 0x1821 la condicion: and y xor
+C 0x182C con bit 7: un bit al azar del registro R
+C 0x183F el salto
+C 0x1841 la condicion no da 0: sigue
+C 0x1844 salto con signo
+C 0x184C 0x30 pulsos
+C 0x1855 el tempo nuevo
+C 0x185E el volumen del canal
+C 0x1866 los instrumentos validos: 0-2 siempre
+C 0x1871 FM: 3-0x20
+C 0x1885 PSG: 0x21-0x34
+C 0x188F el instrumento
+C 0x1892 instrumento por mandar
+C 0x1899 el transporte
+C 0x18A3 si suena una nota
+C 0x18AF si suena una nota
+C 0x18B4 la envolvente de volumen
+C 0x18C3 con ruido
+C 0x18CA sin ruido
+C 0x18D1 tono y volumen por mandar
+C 0x18D5 los pulsos hasta soltar
+C 0x18D9 la duracion + los pulsos
+C 0x18E0 no llega a sonar: otro byte
+C 0x18E3 donde sigue la partitura
+C 0x18E9 sin nota?
+C 0x18F2 nota nueva?
+C 0x1904 soltar?
+C 0x1911 con envolvente de tono?
+C 0x1914 un paso por cada pulso
+C 0x191F los 3 canales de PSG
+C 0x1931 envolventes a cero
+C 0x1937 sin ruido
+C 0x1943 sin envolvente del PSG
+C 0x1947 el PSG callado
+C 0x194A nota nueva?
+C 0x1952 instrumento por mandar?
+C 0x195A sin nota: el instrumento del efecto
+C 0x1964 el instrumento
+C 0x1967 con tabla de notas?
+C 0x196B la tabla
+C 0x1971 la nota en la tabla
+C 0x197C la nota de la tabla y su instrumento
+C 0x198B soltar?
+C 0x1992 la parte final de la envolvente de volumen
+C 0x1995 envolvente de tono en curso?
+C 0x199A envolvente de volumen?
+C 0x199F tono por mandar?
+C 0x19A6 sin nota: la nota 0x3C
+C 0x19AC si no, la del canal
+C 0x19AF + el desplazamiento
+C 0x19BA por debajo de 0x18?
+C 0x19BE por encima de 0x78?
+C 0x19CA el desplazamiento fino
+C 0x19D9 la tabla de periodos
+C 0x19E1 la octava: cuantos `srl` (19F6 + 3 * n)
+C 0x19EA el mas grave
+C 0x19F0 el mas agudo
+C 0x19F6 periodo / 2
+C 0x1A0B el periodo: L alto, D bajo
+C 0x1A0D registro 2 * (canal - 9)
+C 0x1A17 y el siguiente
+C 0x1A1C volumen por mandar?
+C 0x1A21 con envolvente del PSG: no
+C 0x1A26 sin nota: 0x12
+C 0x1A2A el volumen del canal + octava
+C 0x1A31 + el volumen general
+C 0x1A35 + la envolvente
+C 0x1A38 - 0x21
+C 0x1A3C por debajo de 0: 0
+C 0x1A3E registro 8 + (canal - 9)
+C 0x1A48 la ficha del instrumento: 2727 + 4 * A
+C 0x1A55 1: es una tabla de notas
+C 0x1A66 la envolvente de tono
+C 0x1A6C la de volumen
+C 0x1A7D sus saltos
+C 0x1A8C ruido: bits 3-5 del registro 7
+C 0x1A92 tono: bits 0-2
+C 0x1A96 el canal 0-2
+C 0x1AA0 el bit de ese canal
+C 0x1AAC el registro 7
+C 0x1AB2 se cambia ese bit
+C 0x1AB9 registro 7
+C 0x1ABE registro 8 = 0
+C 0x1AC4 registro 9 = 0
+C 0x1AC8 registro 10 = 0
+C 0x1ACC registro 7: sin tono ni ruido
+C 0x1D23 sin modo ritmo
+C 0x1D27 los 9 de FM
+C 0x1D48 nota nueva?
+C 0x1D4D instrumento por mandar?
+C 0x1D58 el instrumento
+C 0x1D5D sin nota: el del efecto
+C 0x1D63 con tabla de notas?
+C 0x1D84 envolvente de tono en curso?
+C 0x1D89 volumen por mandar?
+C 0x1D90 modo ritmo?
+C 0x1D97 los canales 6-8 son la bateria
+C 0x1DAA sin nota: volumen 0x15
+C 0x1DB0 octava * 2 + volumen
+C 0x1DB8 + el volumen general
+C 0x1DC0 + la envolvente
+C 0x1DC4 al reves: 0x33 - volumen (0 suena mas en el OPLL)
+C 0x1DCD con el instrumento
+C 0x1DDC bateria: cada instrumento de la bateria (20B6)
+C 0x1E2F tono o nota por mandar?
+C 0x1E54 bateria: su tono fijo (20A4)
+C 0x1E8A la nota
+C 0x1E93 + el desplazamiento
+C 0x1EA6 la mas grave
+C 0x1EAB la mas aguda
+C 0x1EB0 la tabla de tonos del FM
+C 0x1ED9 con el bit de ruido... (sostener)
+C 0x1EDD registro 0x20 + canal
+C 0x1EE7 nota nueva: primero apagada y luego encendida
+C 0x1F09 la nota encendida (bit 4)
+C 0x1F0F registro 0x10 + canal
+C 0x1F17 modo ritmo?
+C 0x1F20 los instrumentos de la bateria del canal
+C 0x1F4A la ficha del instrumento: 2727 + 4 * A
+C 0x1F57 1: tabla de notas
+C 0x1F68 la envolvente de tono
+C 0x1F6E el instrumento del OPLL (nibble alto) y el volumen
+C 0x1F76 uno de serie
+C 0x1F7A bit 7: bateria
+C 0x1F7E propio: 8 bytes desde 2879 + 8 * n
+C 0x1F8A a los registros 0-7 del OPLL
+C 0x1F9C bateria
+C 0x1FD1 los instrumentos de la bateria
+C 0x1FEA ya en modo ritmo?
+C 0x1FF6 el canal callado
+C 0x2008 los tonos de la bateria
+C 0x2012 registros 0x36-0x38: volumenes
+C 0x2020 registros 0x26-0x28: notas
+C 0x202D registro 0x0E = 0x20: modo ritmo
+C 0x203E se quitan los de este canal
+C 0x2055 los canales 6-8 vuelven a ser normales
+C 0x205B volumenes al minimo
+C 0x206A registro 0x0E = 0: sin modo ritmo
+C 0x2074 los 9 canales
+C 0x207F sin nota ligada
+C 0x2083 registro 0x30 + canal: volumen minimo
+C 0x2089 0x20 + canal: nota apagada
+C 0x208F 0x10 + canal: tono 0
+C 0x209C la bateria
+C 0x20A6 el modo ritmo como estaba, sin instrumentos
+C 0x231A sin envolvente de tono
+C 0x231E sus valores a 0
+C 0x232C ya puesta a mano (F9)?
+C 0x232F la del instrumento
+C 0x2339 sin envolvente: desplazamiento 0
+C 0x2346 en curso
+C 0x2348 desde el principio
+C 0x234E tono por mandar
+C 0x2350 todo a 0
+C 0x2360 la cuenta a 1: el primer paso ya
+C 0x2365 no esta en curso
+C 0x2367 sin nota?
+C 0x236D DE = 0?
+C 0x2371 puesta a mano
+C 0x237D quitada
+C 0x2381 sin desplazamiento
+C 0x2389 el desplazamiento
+C 0x238F + el salto
+C 0x2398 con tope
+C 0x23A3 cambia lo bastante para mandarlo?
+C 0x23AF el desplazamiento nuevo
+C 0x23B5 la cuenta del paso
+C 0x23B9 un paso nuevo
+C 0x23BF el byte de la envolvente
+C 0x23C5 0xE0-0xEF: desplazamiento fijo
+C 0x23DB 0: espera larga
+C 0x23E6 la cuenta y el salto
+C 0x2401 0xFC: un efecto
+C 0x2412 0xFD: repetir n veces
+C 0x2420 salto relativo
+C 0x242A ya: sigue
+C 0x2432 0xFE: saltar
+C 0x2436 0xFF: fin
+C 0x2444 por donde va
+C 0x2549 sin envolvente de volumen
+C 0x2559 con ruido? se quita
+C 0x255E la del instrumento
+C 0x2568 en curso y volumen por mandar
+C 0x256C desde el principio
+C 0x2579 volumen fino 0x80
+C 0x2583 la cuenta a 1
+C 0x2588 con ruido? se quita
+C 0x258D tiene parte de soltar?
+C 0x2596 sin pasos
+C 0x259C el salto al soltar
+C 0x25A9 sin envolvente
+C 0x25B3 con envolvente del PSG: no
+C 0x25B7 el volumen fino + el salto
+C 0x25CC el volumen + el salto, de 0 a 15
+C 0x25E0 el volumen de la envolvente
+C 0x25E7 quedan pasos?
+C 0x25F5 con ruido?
+C 0x25F9 el ruido + su salto
+C 0x2608 de 0 a 0x1F
+C 0x261E registro 6: el ruido
+C 0x2624 hay pasos?
+C 0x262D la cuenta del paso
+C 0x2631 el byte de la envolvente
+C 0x2637 0xE0-0xEF: volumen fijo
+C 0x2648 0: espera larga
+C 0x2653 la cuenta y el salto
+C 0x2670 0xF0: ruido con su salto
+C 0x2699 0xF1: sin ruido
+C 0x26A3 0xF2: la envolvente del PSG
+C 0x26BD registros 11 y 12: el periodo
+C 0x26CA el volumen del canal a 16: con envolvente
+C 0x26D5 registro 13: la forma
+C 0x26EA 0xFD: repetir
+C 0x26F8 salto relativo
+C 0x270A 0xFE: saltar
+C 0x270E 0xFF: fin
+C 0x2715 se queda en su volumen
+C 0x2720 por donde va
+C 0x1DE4 este instrumento de la bateria lo toca el canal?
+C 0x1DE8 la direccion de su volumen
+C 0x1DF0 + el volumen del canal
+C 0x1DF3 al reves (0x33 - volumen), hasta 15
+C 0x1DFD la direccion de su registro
+C 0x1E04 nibble alto o bajo del registro
+C 0x1E08 alto: el volumen arriba
+C 0x1E17 bajo
+C 0x1E1C al OPLL
+C 0x1E24 el siguiente instrumento de la bateria (5 bytes)
+C 0x1E2B hasta un 0
+C 0x1FC3 el siguiente (2 bytes)
+C 0x1FC5 los 5 de la bateria
+C 0x1FC9 que instrumentos toca este canal
+C 0x1FD1 en la ficha
+C 0x1FD5 sus volumenes (nibbles)
+C 0x1FD9 el sitio de ese instrumento
+C 0x1FDE nibble bajo
+C 0x1FE2 queda el alto?
+C 0x1FE4 al nibble bajo
+C 0x1801 cada canal
+C 0x1805 en marcha?
+C 0x180A su numero
+C 0x180D otro canal suena con el mismo numero?
+C 0x1810 el siguiente
+C 0x174C 3/8 o 1/2
+C 0x1752 3/8: (n/4) * 3 / 2
+C 0x1759 1/2
+C 0x175E 5/8 en adelante
+C 0x1764 5/8: (n/4) * 5 / 2
+C 0x176F 3/4: (n/4) * 3
+C 0x1777 7/8 o entera
+C 0x177A 7/8: n - n/8
+C 0x1784 entera: n

@@ -1,0 +1,7 @@
+# p06: pagina de datos de la ROM
+D 0x4000 0x41DD letrero_comprimido Un dibujo de 1 bit (384 x 80 puntos) comprimido en tandas de bits (prog:80DB lo descomprime a 0xE000 y prog:812B lo pinta en la VRAM 0x3C20): el letrero del arranque. Acaba en 0
+D 0x41DD 0x4200 hueco_p06 Ceros
+D 0x4200 0x4204 punteros_p06 Dos punteros: 6204 los bloques de las piezas y 63B4 las letras (prog:929F, prog:92D1, prog:80AC)
+D 0x4204 0x43B4 bloques Los 9 bloques de 8 x 8 de las piezas (y del pozo): 3 planos de 16 bytes cada uno (prog:929F -> fila 0xD4 de la VRAM)
+D 0x43B4 0x47B4 letras Las 64 letras de 8 x 8 (de 0x20 a 0x5F), 16 bytes cada una (prog:92D1 las pone en las filas 0xDC y 0xE4 de la VRAM; prog:809A pinta una suelta)
+D 0x47B4 0x6000 hueco_p06b Ceros hasta el final de la pagina

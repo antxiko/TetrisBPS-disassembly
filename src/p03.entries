@@ -1,0 +1,10 @@
+0x1000  # entrada del motor: jp 106C
+0x1003  # entrada del motor: jp 1076
+0x19F6  # 19E9 salta a 19F6+A: desplaza DE:A a la derecha (8 - n) veces
+0x19F9  # 19E9 salta a 19F6+A: desplaza DE:A a la derecha (8 - n) veces
+0x19FC  # 19E9 salta a 19F6+A: desplaza DE:A a la derecha (8 - n) veces
+0x19FF  # 19E9 salta a 19F6+A: desplaza DE:A a la derecha (8 - n) veces
+0x1A02  # 19E9 salta a 19F6+A: desplaza DE:A a la derecha (8 - n) veces
+0x1A05  # 19E9 salta a 19F6+A: desplaza DE:A a la derecha (8 - n) veces
+0x1A08  # 19E9 salta a 19F6+A: desplaza DE:A a la derecha (8 - n) veces
+0x1A0B  # 19E9 salta a 19F6+A: desplaza DE:A a la derecha (8 - n) veces

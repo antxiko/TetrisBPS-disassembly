@@ -1,0 +1,4 @@
+# p08: pagina de datos de la ROM
+D 0x4000 0x566D imagen_titulo2 La imagen de la presentacion: el resto (0x366D bytes en total)
+D 0x566D 0x568F resto_p08 34 bytes que el programa no lee entre las dos imagenes: 0x11 0x12 y 16 parejas con forma de paleta (0RRR0BBB, 00000GGG)
+D 0x568F 0x6000 imagen_eleccion1 La imagen de la pantalla de eleccion, sin comprimir (prog:9037, prog:907D: cada byte da dos): primera parte

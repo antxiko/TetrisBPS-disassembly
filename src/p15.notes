@@ -1,0 +1,3 @@
+# p15: pagina de datos de la ROM
+D 0x4000 0x5BE4 imagen_final2 La imagen del final de nivel: el resto (0x26D4 bytes en total)
+D 0x5BE4 0x6000 resto_p15 49 bytes que el programa no lee tras la imagen (con forma de RLE) y ceros hasta el final de la ROM

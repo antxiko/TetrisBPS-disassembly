@@ -1,0 +1,2 @@
+# p07: pagina de datos de la ROM
+D 0x4000 0x6000 imagen_titulo1 La imagen de la presentacion en RLE de 4 bits (prog:90A7, prog:90C6): primera parte (8 KB)
