@@ -737,6 +737,8 @@ En el cartucho no la llama nadie: en toda la ROM, las únicas referencias a la r
 | La marca, al empezar | 0 | 0xC3 (el byte bajo de su rutina de errores) |
 
 La última fila es la única diferencia de lógica. En la colección, un sector que se lee sin error deja la marca distinta de cero y pasa. Aquí empieza a cero, así que **solo pasa un disquete cuyo sector 41 dé error al leerlo y lleve la firma**. Uno con el sector 41 sano se tomaría por copia.
+
+En el disquete la rutina s&iacute; se usa, y dos veces, con la marca empezando como en la colecci&oacute;n: ver [Cartucho y disquete](CARTUCHO-Y-DISCO.html), donde est&aacute; tambi&eacute;n c&oacute;mo es ese sector 41.
 """
     en = """# Curiosities
 
@@ -784,6 +786,8 @@ In the cartridge nobody calls it: in the whole ROM, the only references to the r
 | The flag, at the start | 0 | 0xC3 (the low byte of its error routine) |
 
 The last row is the only difference in logic. In the collection, a sector that reads without error leaves the flag non-zero and passes. Here it starts at zero, so **only a disk whose sector 41 gives an error when read and carries the signature passes**. One with a sound sector 41 would be taken for a copy.
+
+On the disk the routine is used, twice, with the flag starting as in the collection: see [Cartridge and disk](CARTRIDGE-AND-DISK.html), which also shows what that sector 41 looks like.
 """
     filas = []
     for r in range(10):
@@ -813,6 +817,10 @@ MegaROM de **128 KB** con mapper **ASCII de 8 KB**: 16 páginas; la que se ve en
 | 0x08000-0x0BFFF | 4-5 | las canciones (bloques de 4 KB) | `src/tetris_p04.asm`, `p05` |
 | 0x0C000-0x0DFFF | 6 | el letrero, los bloques y las letras | `src/tetris_p06.asm` |
 | 0x0E000-0x1FFFF | 7-15 | las cuatro pantallas | `src/tetris_p07.asm` ... `p15` |
+
+## El disquete
+
+El disquete v2 (`tetris_v2.dsk`, que tampoco se distribuye) tiene sus propios listados en `src/disco/`: el sector de arranque (`tetris_arranque.asm`, en 0xC000), el cargador (`tetris_cargador.asm`, bloque 1 en 0x0100), el programa (`tetris_prog.asm`, bloques 55-60 en 0x6000) y el motor de m&uacute;sica (`tetris_musica.asm`, bloques 164-165 en 0x4000). `make disco-listado` los rehace, `make disco-verify` rehace el disquete entero byte a byte y `make disco-sanity` comprueba que sus 1440 sectores est&aacute;n explicados (`tools/disco_mapa.py`). Lo que cambia frente al cartucho est&aacute; en [Cartucho y disquete](CARTUCHO-Y-DISCO.html).
 
 ## El arranque
 
@@ -868,6 +876,10 @@ Cada uno de los 15 módulos reensambla a sus bytes y juntos dan la ROM: sha256 `
 | 0x0C000-0x0DFFF | 6 | the sign, the blocks and the letters | `src/tetris_p06.asm` |
 | 0x0E000-0x1FFFF | 7-15 | the four screens | `src/tetris_p07.asm` ... `p15` |
 
+## The disk
+
+The v2 disk (`tetris_v2.dsk`, which is not distributed either) has its own listings in `src/disco/`: the boot sector (`tetris_arranque.asm`, at 0xC000), the loader (`tetris_cargador.asm`, block 1 at 0x0100), the program (`tetris_prog.asm`, blocks 55-60 at 0x6000) and the music engine (`tetris_musica.asm`, blocks 164-165 at 0x4000). `make disco-listado` rebuilds them, `make disco-verify` rebuilds the whole disk byte by byte and `make disco-sanity` checks that its 1440 sectors are explained (`tools/disco_mapa.py`). What changes from the cartridge is in [Cartridge and disk](CARTRIDGE-AND-DISK.html).
+
 ## Start-up
 
 The cartridge INIT (4010) finds the RAM slot (page 3's), puts it in page 2 with ENASLT and copies ROM 0x0100-0x5FFF to 0x8000-0xDEFF in three goes, seeing pages 0, 1 and 2 at 0x6000. Then it jumps to 0x8000: **the whole program runs in RAM** and the cartridge is only used to read data.
@@ -910,7 +922,196 @@ Each of the 15 modules reassembles to its bytes and together they give the ROM: 
     dos("UNDER-THE-HOOD.md", "POR-DENTRO.md", en, es)
 
 
+def medidas_disco():
+    """Lo medido del disquete: rutinas del cartucho en el disco (work/disco/pares.json), la densidad de sus
+    listados y el mapa (tools/disco_mapa.py)."""
+    import json
+    from collections import Counter
+    import disco_mapa
+    pares = json.load(open(os.path.join(W, "disco", "pares.json")))
+    c = Counter(v["veredicto"].split(" ")[0] for v in pares.values())
+    dens = {}
+    for m in ("arranque", "cargador", "prog", "musica"):
+        n = k = 0
+        for ln in open(os.path.join(RAIZ, "src", "disco", "tetris_%s.asm" % m), encoding="utf-8"):
+            r = re.match(r"^\t[a-z].*;([0-9a-f]{4})(.*)$", ln)
+            if r and not ln.startswith("\tdef"):
+                n += 1
+                k += ";" in r.group(2)
+        dens[m] = (n, 100.0 * k / n)
+    return dict(total=len(pares), igual=c["IGUAL"], movida=c["MOVIDA"], no=c["NO"], dudosa=c["DUDOSA"],
+                dens=dens, sectores=sum(n for _, n, _, _ in disco_mapa.todos()))
+
+
+def cartucho_y_disco():
+    md = medidas_disco()
+    d = md["dens"]
+    coma = lambda x: ("%.1f" % x).replace(".", ",")
+    fotos_es = "\n".join("| %d | %s | bloques %d-%d |" % (r, grande("ronda_%d.png" % r, "Ronda %d" % r, True),
+                                                         0x50 + 14 * r, 0x50 + 14 * r + 13) for r in range(6))
+    fotos_en = "\n".join("| %d | %s | blocks %d-%d |" % (r, grande("ronda_%d.png" % r, "Round %d" % r, False),
+                                                        0x50 + 14 * r, 0x50 + 14 * r + 13) for r in range(6))
+    es = f"""# Cartucho y disquete
+
+*Tetris* de BPS sali&oacute; tambi&eacute;n en disquete para MSX2. Aqu&iacute; est&aacute; desmontado el disquete **v2** (el volcado *Tetris v2 (1988)(BPS)(JP).dsk*, sha256 `c270bb00...`), rehecho byte a byte como la ROM, y comparado con el cartucho. De los otros dos volcados que hay se cuenta en qu&eacute; se diferencian (abajo).
+
+El programa es el mismo programa en C. De las {md['total']} rutinas con nombre del cartucho, {md['igual'] + md['movida']} est&aacute;n en el disco con las mismas instrucciones ({md['igual']} id&eacute;nticas y {md['movida']} con otras direcciones), {md['dudosa']} salen en m&aacute;s de un sitio y {md['no']} cambian: las que leen las im&aacute;genes y la m&uacute;sica, la presentaci&oacute;n, la elecci&oacute;n, el final de ronda y la puesta en marcha.
+
+## Las seis fotos del final de ronda
+
+El cartucho tiene **una** imagen para el final de cada ronda. La funci&oacute;n que la pone (prog:9689) le pasa a la que la pinta un n&uacute;mero, `0x50 + ronda * 14`, que en el cartucho no se usa (prog:9170 lee siempre la misma imagen). En el disco ese n&uacute;mero es un **bloque**: cada ronda tiene su foto, 14 bloques de 4 KB desde el bloque `0x50 + ronda * 14`, en **SCREEN 8** (256 colores, un byte por punto).
+
+| Ronda | La foto | En el disco |
+|---|---|---|
+{fotos_es}
+
+*Sacadas de los bytes del disco; pulsa para verlas a tama&ntilde;o real (256 &times; 212). En openMSX, con el disquete arrancado, la VRAM tras cargar cada una es igual a esos 54.272 bytes: 0 bytes distintos en las seis (`tools/omsx_rondas.tcl`).*
+
+La pantalla se apaga mientras se lee y se enciende con la foto entera; suena RE.B (RE.A tras la &uacute;ltima ronda), y sigue al llegar la m&uacute;sica a un punto o con una tecla (tras la &uacute;ltima ronda, solo con una tecla).
+
+## Otras pantallas
+
+La **pantalla de la partida** es la misma: los 54.272 bytes que deja en la VRAM el disco son los del cartucho. La **presentaci&oacute;n** y la **elecci&oacute;n** son dibujos distintos: en el cartucho van a la mitad de resoluci&oacute;n (cada byte de la ROM da dos puntos iguales) y en el disco a 512 puntos de ancho, con otro rotulado (&laquo;BPS Presents&raquo; caligr&aacute;fico y &laquo;TM&raquo;; el mapa con MOSCOW y m&aacute;s ciudades).
+
+{grande("disco_presentacion.png", "La presentacion del disco", True)}
+
+*La presentaci&oacute;n del disco (bloques 22-27, en parejas cuantas veces / qu&eacute; byte).*
+
+{grande("disco_eleccion.png", "La eleccion del disco", True)}
+
+*La elecci&oacute;n del disco (bloques 8-21, sin comprimir). La del cartucho est&aacute; en [Los gr&aacute;ficos](LOS-GRAFICOS.html).*
+
+Al arrancar, el disco ense&ntilde;a esta pantalla de BPS (bloque 50) y le pinta encima &laquo;TM&raquo; con dos letras (cargador:0171); el cartucho pinta el letrero de BPS desde un dibujo de 1 bit.
+
+{grande("disco_bps.png", "La pantalla de BPS del disco", True)}
+
+*Sin el &laquo;TM&raquo;: comparada con lo que deja nuestro emulador del disco, solo cambian los 119 puntos de esas dos letras.*
+
+Los **cr&eacute;ditos** dicen lo mismo en las dos versiones, pero el cartucho los pasa de 7 en 7 l&iacute;neas por una ventana y el disco los ense&ntilde;a por p&aacute;ginas (1, 1, 2, 1, 1, 2 y 3 l&iacute;neas) que aparecen y se apagan en cuatro tonos: negro, marr&oacute;n, naranja y amarillo (prog:A18B-A480).
+
+## La m&uacute;sica
+
+Es la misma. El motor del disco (bloques 164-165, en 0x4000) es el del cartucho 0x3000 m&aacute;s arriba: de sus 6.944 bytes, los 420 que cambian son todos direcciones. Las siete canciones (bloques 166-172, una por bloque) son las del cartucho salvo el byte alto de sus punteros. El programa le da al motor las mismas &oacute;rdenes. Lo que cambia es de d&oacute;nde sale cada canci&oacute;n: la del t&iacute;tulo se lee del disco, las tres de la partida est&aacute;n siempre en la RAM (0x1000-0x3FFF) y la prueba de sonido las guarda las siete en la VRAM.
+
+## La protecci&oacute;n
+
+El sector 41 del disco es un sector largo: tras 100 bytes 0xE5 lleva el relleno de la pista, la cabecera entera del sector siguiente (`A1 A1 A1 FE 02 00 07 02`) y su marca de datos con **HPR-0006** detr&aacute;s, en +0xF0; el sector 42 empieza por la firma. El disco lo lee dos veces: al arrancar (cargador:0B68) y **cada vez que se entra en la elecci&oacute;n** (prog:7418). Si la lectura da error de datos o de sector, la rutina de errores busca un tramo de 512 bytes que sume 0xE9 con la firma en +0xF0; si no la encuentra, el programa se cuelga. La marca empieza con el byte bajo de la rutina de errores, as&iacute; que una lectura sin error pasa.
+
+El cartucho conserva la misma rutina (prog:8B07), sin nadie que la llame y con la marca empezando en 0. Es la protecci&oacute;n de los disquetes de la Konami Game Collection (ver [Curiosidades](CURIOSIDADES.html)).
+
+## Leer el disco
+
+El disco no tiene ficheros: todo se lee por bloques de 4 KB (8 sectores) con la BDOS. Antes de cada lectura el programa escribe dos marcas al final del b&uacute;fer (`0xCFFC = 0x675F`, `0xCFFE = 0xF136`); si despu&eacute;s siguen all&iacute;, la lectura no ha tra&iacute;do nada, as&iacute; que espera una tecla y lo vuelve a intentar (prog:B75F). Hay tambi&eacute;n una rutina que **escribe** un bloque (BDOS 0x30, prog:B630 y su copia en cargador:09A6) que nadie llama.
+
+## Lo que hay en el disco y no se lee
+
+Los 1440 sectores est&aacute;n explicados en `tools/disco_mapa.py`. Sin leer quedan: una franja del horizonte sin comprimir (bloques 28-35), la parte baja de la pantalla de la partida sin comprimir (43-49), el letrero de BPS sin comprimir (51-54), un tramado (61-66), HIGH SCORE otra vez con otra cabecera (173) y relleno (0x40 y 0xE5). Al final del bloque 1 quedan restos de otro programa, con los textos &laquo;Not file name&raquo;, &laquo;File not found&raquo; y &laquo;Program Ok.&raquo;.
+
+## Los otros dos disquetes
+
+- **(JP)(en)**: igual que el v2 salvo los sectores 376-399, que son la parte baja de la pantalla de la partida que nadie lee. Se juega igual.
+- **(JP)**: el mismo programa, con otras direcciones, salvo cuatro cosas:
+  - **el mando**: lee el mando sin preparar antes el registro 7 del PSG y escribe 0xCC u 0x83 en el registro 15; el v2 y el cartucho preparan el registro 7 (psg_puerto) y escriben 0xCF u 0x8F;
+  - **la comprobaci&oacute;n de la elecci&oacute;n**, desactivada: la marca empieza en 0 y, donde el v2 se cuelga, vuelve como si el disco fuera bueno (la del arranque s&iacute; est&aacute;);
+  - **TECHNOTRIS**: un byte, el instrumento de la pista del canal A del PSG en el arreglo de MSX-MUSIC (0x0C en vez de 0x0A). Tocada por el motor con ese byte, nuestro emulador y openMSX dan 0 cuadros distintos; frente a la del v2 cambia el volumen de ese canal en 2.331 cuadros, y el arreglo de PSG no cambia nada;
+  - en los restos del final del bloque 1, &laquo;Disk full !&raquo;.
+
+Como el cartucho tiene el mando y la m&uacute;sica del v2, todo apunta a que sale del v2; es una suposici&oacute;n, no algo medido.
+
+## Rutina a rutina
+
+| Listado | Instrucciones | Comentadas |
+|---|---|---|
+| arranque (sector 0) | {d['arranque'][0]} | {coma(d['arranque'][1])} % |
+| cargador (bloque 1) | {d['cargador'][0]} | {coma(d['cargador'][1])} % |
+| prog (bloques 55-60) | {d['prog'][0]} | {coma(d['prog'][1])} % |
+| m&uacute;sica (bloques 164-165) | {d['musica'][0]} | {coma(d['musica'][1])} % |
+
+`make disco-verify` rehace el disquete entero byte a byte; `make disco-sanity` comprueba que los {md['sectores']} sectores est&aacute;n explicados. Las notas del cartucho pasan solas a las rutinas iguales (`tools/disco_rom.py`, `tools/notas_disco.py`).
+"""
+    en = f"""# Cartridge and disk
+
+BPS's *Tetris* also came out on disk for the MSX2. The **v2** disk (the dump *Tetris v2 (1988)(BPS)(JP).dsk*, sha256 `c270bb00...`) is taken apart here, rebuilt byte by byte like the ROM, and compared with the cartridge. The other two dumps are described by how they differ (below).
+
+It is the same program in C. Of the cartridge's {md['total']} named routines, {md['igual'] + md['movida']} are on the disk with the same instructions ({md['igual']} identical and {md['movida']} at other addresses), {md['dudosa']} turn up in more than one place and {md['no']} change: the ones that read the pictures and the music, the title, the selection, the end of a round and the start-up.
+
+## The six end-of-round photos
+
+The cartridge has **one** picture for the end of every round. The function that shows it (prog:9689) passes the drawing routine a number, `0x50 + round * 14`, which the cartridge ignores (prog:9170 always reads the same picture). On the disk that number is a **block**: each round has its own photo, 14 blocks of 4 KB from block `0x50 + round * 14`, in **SCREEN 8** (256 colours, one byte per dot).
+
+| Round | The photo | On the disk |
+|---|---|---|
+{fotos_en}
+
+*Drawn from the disk bytes; click for the real size (256 &times; 212). In openMSX, with the disk booted, the VRAM after loading each one equals those 54,272 bytes: 0 bytes different in all six (`tools/omsx_rondas.tcl`).*
+
+The screen is switched off while reading and comes back with the whole photo; RE.B plays (RE.A after the last round), and the game moves on when the music reaches a point or a key is pressed (after the last round, only with a key).
+
+## Other screens
+
+The **game screen** is the same: the 54,272 bytes the disk leaves in VRAM are the cartridge's. The **title** and the **selection** are different drawings: on the cartridge they are at half resolution (each ROM byte gives two equal dots) and on the disk 512 dots wide, with other lettering ("BPS Presents" in script and "TM"; the map with MOSCOW and more towns).
+
+{grande("disco_presentacion.png", "The disk title", False)}
+
+*The disk title (blocks 22-27, in pairs count / byte).*
+
+{grande("disco_eleccion.png", "The disk selection", False)}
+
+*The disk selection (blocks 8-21, uncompressed). The cartridge's is in [The graphics](THE-GRAPHICS.html).*
+
+At start-up the disk shows this BPS screen (block 50) and paints "TM" over it with two letters (cargador:0171); the cartridge paints the BPS logo from a 1-bit drawing.
+
+{grande("disco_bps.png", "The disk BPS screen", False)}
+
+*Without the "TM": compared with what our disk emulator leaves, only the 119 dots of those two letters change.*
+
+The **credits** say the same in both versions, but the cartridge scrolls them 7 lines at a time through a window, and the disk shows them in pages (1, 1, 2, 1, 1, 2 and 3 lines) that fade in and out in four shades: black, brown, orange and yellow (prog:A18B-A480).
+
+## The music
+
+It is the same. The disk's engine (blocks 164-165, at 0x4000) is the cartridge's 0x3000 higher: of its 6,944 bytes, the 420 that change are all addresses. The seven songs (blocks 166-172, one per block) are the cartridge's except for the high byte of their pointers. The program gives the engine the same commands. What changes is where each song comes from: the title song is read from disk, the three game songs stay in RAM (0x1000-0x3FFF) and the sound test keeps all seven in VRAM.
+
+## The protection
+
+Sector 41 of the disk is a long sector: after 100 bytes of 0xE5 it holds the track gap, the whole header of the next sector (`A1 A1 A1 FE 02 00 07 02`) and its data mark with **HPR-0006** after it, at +0xF0; sector 42 starts with the signature. The disk reads it twice: at start-up (cargador:0B68) and **every time the selection screen is entered** (prog:7418). If the read gives a data or sector error, the error routine looks for a 512-byte stretch summing to 0xE9 with the signature at +0xF0; if it is not there, the program hangs. The flag starts as the low byte of the error routine, so a read without error passes.
+
+The cartridge keeps the same routine (prog:8B07), with nobody calling it and the flag starting at 0. It is the protection of the Konami Game Collection disks (see [Curiosities](CURIOSITIES.html)).
+
+## Reading the disk
+
+The disk has no files: everything is read in 4 KB blocks (8 sectors) through the BDOS. Before each read the program writes two marks at the end of the buffer (`0xCFFC = 0x675F`, `0xCFFE = 0xF136`); if they are still there afterwards, the read brought nothing, so it waits for a key and tries again (prog:B75F). There is also a routine that **writes** a block (BDOS 0x30, prog:B630 and its copy at cargador:09A6) that nobody calls.
+
+## What is on the disk and never read
+
+All 1440 sectors are explained in `tools/disco_mapa.py`. Never read: an uncompressed strip of the skyline (blocks 28-35), the lower part of the game screen uncompressed (43-49), the uncompressed BPS logo (51-54), a dither pattern (61-66), HIGH SCORE again with another header (173) and filler (0x40 and 0xE5). At the end of block 1 there are leftovers of another program, with the texts "Not file name", "File not found" and "Program Ok.".
+
+## The other two disks
+
+- **(JP)(en)**: the same as v2 except sectors 376-399, the lower part of the game screen that nobody reads. It plays the same.
+- **(JP)**: the same program, at other addresses, except for four things:
+  - **the joystick**: it reads the joystick without first setting PSG register 7 and writes 0xCC or 0x83 to register 15; v2 and the cartridge set register 7 (psg_puerto) and write 0xCF or 0x8F;
+  - **the selection check**, switched off: the flag starts at 0 and, where v2 hangs, it returns as if the disk were good (the start-up one is there);
+  - **TECHNOTRIS**: one byte, the instrument of the PSG channel A track in the MSX-MUSIC arrangement (0x0C instead of 0x0A). Played by the engine with that byte, our emulator and openMSX give 0 different frames; against v2's the volume of that channel changes in 2,331 frames, and the PSG arrangement does not change at all;
+  - in the leftovers at the end of block 1, "Disk full !".
+
+Since the cartridge has v2's joystick and music, everything points to it coming from v2; that is an assumption, not something measured.
+
+## Routine by routine
+
+| Listing | Instructions | Commented |
+|---|---|---|
+| arranque (sector 0) | {d['arranque'][0]} | {d['arranque'][1]:.1f} % |
+| cargador (block 1) | {d['cargador'][0]} | {d['cargador'][1]:.1f} % |
+| prog (blocks 55-60) | {d['prog'][0]} | {d['prog'][1]:.1f} % |
+| music (blocks 164-165) | {d['musica'][0]} | {d['musica'][1]:.1f} % |
+
+`make disco-verify` rebuilds the whole disk byte by byte; `make disco-sanity` checks that the {md['sectores']} sectors are explained. The cartridge notes pass by themselves to the identical routines (`tools/disco_rom.py`, `tools/notas_disco.py`).
+"""
+    dos("CARTRIDGE-AND-DISK.md", "CARTUCHO-Y-DISCO.md", en, es)
+
+
 def paginas():
+    cartucho_y_disco()
     el_juego()
     las_piezas()
     la_musica()

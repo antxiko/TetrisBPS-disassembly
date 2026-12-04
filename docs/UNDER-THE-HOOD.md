@@ -13,6 +13,10 @@
 | 0x0C000-0x0DFFF | 6 | the sign, the blocks and the letters | `src/tetris_p06.asm` |
 | 0x0E000-0x1FFFF | 7-15 | the four screens | `src/tetris_p07.asm` ... `p15` |
 
+## The disk
+
+The v2 disk (`tetris_v2.dsk`, which is not distributed either) has its own listings in `src/disco/`: the boot sector (`tetris_arranque.asm`, at 0xC000), the loader (`tetris_cargador.asm`, block 1 at 0x0100), the program (`tetris_prog.asm`, blocks 55-60 at 0x6000) and the music engine (`tetris_musica.asm`, blocks 164-165 at 0x4000). `make disco-listado` rebuilds them, `make disco-verify` rebuilds the whole disk byte by byte and `make disco-sanity` checks that its 1440 sectors are explained (`tools/disco_mapa.py`). What changes from the cartridge is in [Cartridge and disk](CARTRIDGE-AND-DISK.html).
+
 ## Start-up
 
 The cartridge INIT (4010) finds the RAM slot (page 3's), puts it in page 2 with ENASLT and copies ROM 0x0100-0x5FFF to 0x8000-0xDEFF in three goes, seeing pages 0, 1 and 2 at 0x6000. Then it jumps to 0x8000: **the whole program runs in RAM** and the cartridge is only used to read data.

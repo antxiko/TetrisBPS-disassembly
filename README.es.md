@@ -12,11 +12,15 @@ El desensamblado comentado del **Tetris** de Bullet-Proof Software (BPS, 1988) p
 - Las 7 canciones en sus dos arreglos (MSX-MUSIC y PSG) identicas a openMSX, partidas en GIF, todos los dibujos de la
   ROM con quien los usa, la prueba de sonido escondida y la demostracion que se graba con la ultima partida.
 
+- El disquete v2, desmontado y rehecho byte a byte (`src/disco/`): seis fotos de SCREEN 8 para los finales de
+  ronda, otro titulo y otro mapa, la proteccion del sector 41 en marcha, y lo que cambian los otros dos disquetes.
+
 La web: **https://antxiko.github.io/TetrisBPS-disassembly/es/**
 
 ## Volver a montarlo
 
-La ROM no se distribuye. Ponla en `tetris.rom` (sha256 `9b450715...`) y ejecuta `make`. El detalle, en
+La ROM no se distribuye. Ponla en `tetris.rom` (sha256 `9b450715...`) y ejecuta `make`. El disquete (no se distribuye
+tampoco): `tetris_v2.dsk` (sha256 `c270bb00...`) y `make disco-listado disco-verify`. El detalle, en
 [POR DENTRO](docs/es/POR-DENTRO.md).
 
 ## Legal

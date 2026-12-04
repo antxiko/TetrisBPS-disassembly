@@ -13,6 +13,10 @@ MegaROM de **128 KB** con mapper **ASCII de 8 KB**: 16 páginas; la que se ve en
 | 0x0C000-0x0DFFF | 6 | el letrero, los bloques y las letras | `src/tetris_p06.asm` |
 | 0x0E000-0x1FFFF | 7-15 | las cuatro pantallas | `src/tetris_p07.asm` ... `p15` |
 
+## El disquete
+
+El disquete v2 (`tetris_v2.dsk`, que tampoco se distribuye) tiene sus propios listados en `src/disco/`: el sector de arranque (`tetris_arranque.asm`, en 0xC000), el cargador (`tetris_cargador.asm`, bloque 1 en 0x0100), el programa (`tetris_prog.asm`, bloques 55-60 en 0x6000) y el motor de m&uacute;sica (`tetris_musica.asm`, bloques 164-165 en 0x4000). `make disco-listado` los rehace, `make disco-verify` rehace el disquete entero byte a byte y `make disco-sanity` comprueba que sus 1440 sectores est&aacute;n explicados (`tools/disco_mapa.py`). Lo que cambia frente al cartucho est&aacute; en [Cartucho y disquete](CARTUCHO-Y-DISCO.html).
+
 ## El arranque
 
 El INIT del cartucho (4010) busca la ranura de la RAM (la de la página 3), la pone en la página 2 con ENASLT y copia la ROM 0x0100-0x5FFF a 0x8000-0xDEFF en tres tandas, viendo las páginas 0, 1 y 2 en 0x6000. Luego salta a 0x8000: **todo el programa corre en la RAM** y el cartucho solo se usa para leer datos.

@@ -55,3 +55,5 @@ In the cartridge nobody calls it: in the whole ROM, the only references to the r
 | The flag, at the start | 0 | 0xC3 (the low byte of its error routine) |
 
 The last row is the only difference in logic. In the collection, a sector that reads without error leaves the flag non-zero and passes. Here it starts at zero, so **only a disk whose sector 41 gives an error when read and carries the signature passes**. One with a sound sector 41 would be taken for a copy.
+
+On the disk the routine is used, twice, with the flag starting as in the collection: see [Cartridge and disk](CARTRIDGE-AND-DISK.html), which also shows what that sector 41 looks like.

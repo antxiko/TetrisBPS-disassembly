@@ -11,11 +11,15 @@ The commented disassembly of Bullet-Proof Software's **Tetris** (BPS, 1988) for 
 - The 7 songs in both arrangements (MSX-MUSIC and PSG) identical to openMSX, games in GIF, every picture in the ROM
   with who uses it, the hidden sound test and the demo that records your last game.
 
+- The v2 disk, taken apart and rebuilt byte by byte (`src/disco/`): six SCREEN 8 photos for the ends of the rounds,
+  another title and another map, the sector 41 protection at work, and what the other two disks change.
+
 The website: **https://antxiko.github.io/TetrisBPS-disassembly/**
 
 ## Rebuilding it
 
-The ROM is not distributed. Put it at `tetris.rom` (sha256 `9b450715...`) and run `make`. The details, in
+The ROM is not distributed. Put it at `tetris.rom` (sha256 `9b450715...`) and run `make`. The disk (not distributed
+either): `tetris_v2.dsk` (sha256 `c270bb00...`) and `make disco-listado disco-verify`. The details, in
 [UNDER THE HOOD](docs/UNDER-THE-HOOD.md).
 
 ## Legal

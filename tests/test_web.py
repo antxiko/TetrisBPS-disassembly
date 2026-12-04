@@ -24,7 +24,7 @@ OTROS_JUEGOS = (
     "Synthesizer", "Gryzor", "Majutsushi", "Pooyan", "Malaya", "Bosconian", "Alcazar", "Higemaru", "Golvellius",
     "Snatcher", "Lupin", "Elevator Action", "Pony Canyon", "Quinpl", "Nyancle", "Mutan Zone", "Nuclear Bowls",
 )
-KGC_PERMITIDO = ("CURIOSITIES.md", "CURIOSIDADES.md")
+KGC_PERMITIDO = ("CURIOSITIES.md", "CURIOSIDADES.md", "CARTRIDGE-AND-DISK.md", "CARTUCHO-Y-DISCO.md")
 MODULOS_CODIGO = ("arranque", "prog", "p03")
 
 
@@ -96,6 +96,14 @@ class TestWeb(unittest.TestCase):
             t = lee(p)
             for nom in nombres:
                 self.assertIn("imagenes/%s" % nom, t, nom)
+
+    def test_la_pagina_del_disco(self):
+        for p in (os.path.join(DOCS, "CARTRIDGE-AND-DISK.md"), os.path.join(DOCS, "es", "CARTUCHO-Y-DISCO.md")):
+            t = lee(p)
+            for r in range(6):
+                self.assertIn("imagenes/ronda_%d" % r, t)
+            for nom in ("disco_presentacion", "disco_eleccion", "disco_bps"):
+                self.assertIn("imagenes/%s" % nom, t)
 
 
 if __name__ == "__main__":

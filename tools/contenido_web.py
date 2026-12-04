@@ -54,7 +54,8 @@ PORTADA = {
               "canci&oacute;n, uno para MSX-MUSIC y otro para el PSG. La ROM entera desmontada y rehecha byte a "
               "byte, las 7 canciones en las dos versiones id&eacute;nticas a openMSX, partidas en GIF, todos los "
               "dibujos sacados de la ROM, una prueba de sonido escondida y una demostraci&oacute;n que se graba "
-              "con la &uacute;ltima partida.",
+              "con la &uacute;ltima partida. Y el disquete, desmontado y rehecho tambi&eacute;n: seis fotos para "
+              "los finales de ronda, otro t&iacute;tulo, otro mapa y la protecci&oacute;n en marcha.",
         ficha=["Bullet-Proof Software - <b>(c) 1988 BULLET-PROOF SOFTWARE</b>",
                "Cartucho de <b>128 KB</b> (MegaROM ASCII de 8 KB)", "<b>MSX2</b> (con MSX-MUSIC si la hay)",
                "Volcado <b>9b450715...</b>"],
@@ -69,7 +70,8 @@ PORTADA = {
               "whole into RAM, and a Goblin Sound music engine with two arrangements of every song, one for "
               "MSX-MUSIC and one for the PSG. The whole ROM taken apart and rebuilt byte by byte, the 7 songs in "
               "both versions identical to openMSX, games in GIF, every picture drawn from the ROM, a hidden sound "
-              "test and a demo that records your last game.",
+              "test and a demo that records your last game. And the disk, taken apart and rebuilt too: six photos for the "
+              "ends of the rounds, another title, another map and the protection at work.",
         ficha=["Bullet-Proof Software - <b>(c) 1988 BULLET-PROOF SOFTWARE</b>",
                "<b>128 KB</b> cartridge (ASCII 8 KB MegaROM)", "<b>MSX2</b> (with MSX-MUSIC if present)",
                "Dump <b>9b450715...</b>"],
@@ -94,7 +96,12 @@ PAGINAS = [
      ("THE-TEXTS.html", "LOS-TEXTOS.html", "The texts", "Los textos",
       "every text in the cartridge", "todos los textos del cartucho"),
      ("THE-GRAPHICS.html", "LOS-GRAFICOS.html", "The graphics", "Los gr&aacute;ficos",
-      "every picture in the ROM with who uses it", "todos los dibujos de la ROM con qui&eacute;n los usa")],
+      "every picture in the ROM with who uses it", "todos los dibujos de la ROM con qui&eacute;n los usa"),
+     ("CARTRIDGE-AND-DISK.html", "CARTUCHO-Y-DISCO.html", "Cartridge and disk", "Cartucho y disquete",
+      "the disk version: six photos for the ends of the rounds, other title and map, the protection in use, the "
+      "other two disks",
+      "la versi&oacute;n en disquete: seis fotos para los finales de ronda, otro t&iacute;tulo y otro mapa, la "
+      "protecci&oacute;n en marcha, los otros dos disquetes")],
     [("SECRETS.html", "SECRETOS.html", "Secrets", "Secretos",
       "the hidden sound test, the demo that records your game, the keys",
       "la prueba de sonido escondida, la demostraci&oacute;n que graba tu partida, las teclas"),

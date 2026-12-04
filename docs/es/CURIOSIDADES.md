@@ -55,3 +55,5 @@ En el cartucho no la llama nadie: en toda la ROM, las únicas referencias a la r
 | La marca, al empezar | 0 | 0xC3 (el byte bajo de su rutina de errores) |
 
 La última fila es la única diferencia de lógica. En la colección, un sector que se lee sin error deja la marca distinta de cero y pasa. Aquí empieza a cero, así que **solo pasa un disquete cuyo sector 41 dé error al leerlo y lleve la firma**. Uno con el sector 41 sano se tomaría por copia.
+
+En el disquete la rutina s&iacute; se usa, y dos veces, con la marca empezando como en la colecci&oacute;n: ver [Cartucho y disquete](CARTUCHO-Y-DISCO.html), donde est&aacute; tambi&eacute;n c&oacute;mo es ese sector 41.

@@ -75,6 +75,7 @@ test:
 PYIMG ?= /c/Users/Antxiko/AppData/Local/Programs/Python/Python313/python.exe
 JEKYLL ?= C:/msys64/mingw64/bin/ruby C:/msys64/mingw64/bin/jekyll
 web:
+	$(PYIMG) tools/disco_imagenes.py
 	$(PYIMG) tools/paginas_web.py ficheros
 	$(PYIMG) tools/paginas_web.py paginas
 	python3 tools/jekyll.py docs
