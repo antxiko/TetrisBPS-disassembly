@@ -160,6 +160,44 @@ def lee(d, n):
     return b, orig, L, pistas
 
 
+def duracion(b, a, tempo=0xCC):
+    """Lo que dura una pista desde a, en unidades del motor (la duracion de cada nota o silencio: 1719 nota
+    (byte >> 2) + 1, 16FD nota larga 2 * (byte - 0xD8) + bit 0 del siguiente + 1, 16EA silencio byte - 0xBF, F5
+    silencio 0x30), siguiendo llamadas (F0) hasta el salto (F1) o el fin (F2 sin vuelta). Vuelve (unidades hasta el
+    salto, destino del salto o None, unidades desde el destino hasta el salto, tempo puesto con F6 o None)."""
+    total, marcas, pila, tempo6 = 0, {}, [], None
+    while True:
+        marcas.setdefault(a, total)
+        c = b[a - BASE]
+        if c < 0xC0:
+            total += (c >> 2) + 1
+            a += 2
+        elif c < 0xD8:
+            total += c - 0xBF
+            a += 1
+        elif c < 0xF0:
+            total += 2 * (c - 0xD8) + (b[a + 1 - BASE] & 1) + 1
+            a += 2
+        elif c == 0xF0:
+            pila.append(a + 3)
+            a = b[a + 1 - BASE] | b[a + 2 - BASE] << 8
+        elif c == 0xF1:
+            dst = b[a + 1 - BASE] | b[a + 2 - BASE] << 8
+            return total, dst, total - marcas.get(dst, 0), tempo6
+        elif c == 0xF2:
+            if not pila:
+                return total, None, 0, tempo6
+            a = pila.pop()
+        elif c == 0xF5:
+            total += 0x30
+            a += 1
+        elif c == 0xF6:
+            tempo6 = b[a + 1 - BASE] | b[a + 2 - BASE] << 8
+            a += 3
+        else:
+            a += LARGO[c]
+
+
 def tramos(orig, usado):
     roms = sorted(orig[a - BASE] for a in usado if orig[a - BASE] is not None)
     out = []
@@ -180,6 +218,12 @@ def main(argv):
         print("cancion %d (%s): FM %d pistas, PSG %d pistas; %d bytes usados, 0x3000-0x%04X; ROM %s; FF %s" % (
             n, NOMBRES[n], len(pistas["FM"]), len(pistas["PSG"]), len(L.usado), hasta,
             " ".join("%05X-%05X" % (a, z - 1) for a, z in tr), L.ff))
+        for nom in ("FM", "PSG"):
+            c, p = pistas[nom][0]
+            tot, dst, vuelta, t6 = duracion(b, p)
+            t = t6 or 0xCC
+            print("    %s pista 0 (canal %d): %d unidades; vuelta %s: %d unidades = %.1f cuadros (tempo 0x%X)" % (
+                nom, c, tot, "%04X" % dst if dst else "no (acaba)", vuelta, vuelta * 256 / t, t))
         if len(argv) > 1 and argv[1] == "ordenes":
             print("   ", {hex(k): v for k, v in sorted(L.ordenes.items())})
 

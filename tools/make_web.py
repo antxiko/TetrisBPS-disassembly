@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from estilo_web import ESTILO                                   # noqa: E402
 from contenido_web import (NOMBRE, PORTADA, PAGINAS, LOGOTIPO,  # noqa: E402
                            CODIGO, DATOS, RUTINAS, EMPRESA, densidad)
+import contenido_web  # noqa: E402
 
 
 def mil(n, idioma):
@@ -83,8 +84,10 @@ def main(argv):
     nav += (f'<a href="{t["otro"][0]}" style="margin-left:auto;color:var(--oro)">'
             f'{t["otro"][1]}</a>')
 
+    # cifras de mas que trae el contenido (por ejemplo, las de un disquete aparte)
+    extra = getattr(contenido_web, "CIFRAS_EXTRA", {}).get(idioma, [])
     cifras = "".join(f'<div class="cifra"><b>{v}</b><span>{e}</span></div>'
-                     for v, e in t["cifras"])
+                     for v, e in t["cifras"] + extra)
     paginas = "".join(
         f'<div class="hall"><h3>{tit}</h3><ul>'
         + "".join(f'<li><a href="{p[k_h]}">{p[k_t]}</a>: {p[k_d]}.</li>' for p in b)

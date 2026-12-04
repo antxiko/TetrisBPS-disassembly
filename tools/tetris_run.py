@@ -21,6 +21,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 sys.path.insert(0, AQUI)
 from ejecuta import Partida  # noqa: E402
+from ciclos import ciclos  # noqa: E402
 
 SLOT_RAM = 3
 SLOT_CART = 1
@@ -102,7 +103,12 @@ class Tetris(Partida):
                     self.ejecutado.add(k)
                 self._prev = k
             self._op = pc
-            self._una()
+            if self.ciclos_reales:
+                bc = self.bc
+                self._una()
+                self._cuenta(ciclos(self.mem, pc, self.pc, bc, self.bc))
+            else:
+                self._una()
             self._op = -1
             self.ins += 1
             return
@@ -120,6 +126,33 @@ class Tetris(Partida):
 
     def arranca(self):
         self.arranca_cartucho(0x4010)
+
+    def foto7(self):
+        """La pantalla de SCREEN 7 como la saca el V9938: 512 x 212, la pagina de R#2 (bit 5), el desplazamiento
+        vertical de R#23 y la paleta del VDP. Sin sprites: el juego los tiene apagados (R#8 = 0x2A, prog:82BA).
+        Con la pantalla apagada (R#1 bit 6 a 0), negra."""
+        from PIL import Image
+        v = self.vdp
+        im = Image.new("RGB", (512, 212))
+        if not v.r[1] & 0x40:
+            return im
+        pal = [v.rgb(c) for c in range(16)]
+        base = ((v.r[2] >> 5) & 1) * 0x10000
+        px = im.load()
+        for y in range(212):
+            fila = base + ((y + v.r[23]) & 0xFF) * 256
+            for xb in range(256):
+                b = v.vram[fila + xb]
+                px[2 * xb, y] = pal[b >> 4]
+                px[2 * xb + 1, y] = pal[b & 15]
+        return im
+
+    def rutina(self, pc, **regs):
+        """Llama a una rutina del programa y vuelve donde estaba el juego (PC, SP e interrupciones)."""
+        guarda = (self.pc, self.sp, self.iff)
+        self.iff = False
+        self.llama(pc, **regs)
+        self.pc, self.sp, self.iff = guarda
 
 
 def cobertura(n, salida=None):

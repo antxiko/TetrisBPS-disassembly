@@ -703,6 +703,8 @@ class Z80:
             setattr(self, nombre, self._pop()); return
         if op == 0xE9:                                   # jp (ix)
             self.pc = idx; return
+        if op == 0xF9:                                   # ld sp,ix (Tetris prog:D335)
+            self.sp = idx; return
         if op in (0x09, 0x19, 0x29, 0x39):               # add ix,rr
             otro = {0x09: self.bc, 0x19: self.de,
                     0x29: idx, 0x39: self.sp}[op]

@@ -37,10 +37,10 @@ inicio:		; Puesta en marcha (el arranque salta aqui): VDP, ganchos, paleta, tecl
 	ld (0897dh),a		;8021   ; se guarda: main la pasa a D3FA
 	ld a,006h		;8024   ; pagina 6 de la ROM en 0x6000
 	ld (06800h),a		;8026
-	ld de,06000h		;8029   ; descomprime la letra (p06:6000) a 0xE000
+	ld de,06000h		;8029   ; descomprime el letrero de BPS (p06:6000, 1 bit) a 0xE000
 	ld hl,0e000h		;802c
 	call descomprime		;802f   ; descomprime: Descomprime de HL a DE (orden
-	call letras_a_vram		;8032   ; y la pasa a la VRAM (0x3C20)
+	call letrero_a_vram		;8032   ; y lo pinta en la VRAM (0x3C20)
 	call pantalla_on		;8035   ; pantalla encendida
 	di			;8038
 	ld a,054h		;8039   ; 'T' (0x54) de 7 x 8 en la pantalla (X 0xD8, Y 0x85)
@@ -77,7 +77,7 @@ DATA_pinta_letra_buffer:
 ; ======================================================================
 
 
-pinta_letra:		; Pinta la letra A (codigo ASCII) en X = D, Y = E con el color B: su dibujo de 8 x 8 desde la fuente de p06 (palabra en 6202) a 0x805A y de alli a la pantalla (HMMC)
+pinta_letra:		; Pinta la letra A (codigo ASCII) en X = D, Y = E con el color B: su dibujo (16 x 8 puntos) desde las letras de p06 (palabra en 6202) a 0x805A y de alli a la pantalla (HMMC)
 	ld (08054h),bc		;809a   ; 0x8054 argumento de pinta_letra
 	ld (08056h),de		;809e   ; 0x8056 argumento de pinta_letra
 	sub 020h		;80a2   ; la fuente empieza en el espacio (0x20)
@@ -110,7 +110,7 @@ pinta_letra:		; Pinta la letra A (codigo ASCII) en X = D, Y = E con el color B: 
 	ld b,008h		;80d0
 	ld c,008h		;80d2
 	ld hl,0805ah		;80d4
-	call hmmc		;80d7   ; y los manda a la pantalla (8 x 8)
+	call hmmc		;80d7   ; y los manda a la pantalla (8 bytes x 8 filas)
 	ret			;80da
 descomprime:		; Descomprime de HL a DE (orden: ex de,hl): cada byte de la fuente, 7 bits de cuenta y 1 de valor: B bits iguales que se juntan en bytes (C es la mascara que corre). Acaba en un 0
 	ex de,hl			;80db
@@ -161,16 +161,16 @@ L_8110:
 	inc de			;8111
 	xor a			;8112
 	jp L_810C		;8113
-letras_a_vram:		; La fuente descomprimida (0xE000) a la VRAM 0x3C20 con el color 0x11
+letrero_a_vram:		; El letrero de BPS descomprimido (0xE000) a la VRAM 0x3C20 con el color 0x11
 	ld a,011h		;8116
 	ld de,03c20h		;8118
-	call fuente_a_vram		;811b   ; fuente_a_vram: Pasa la fuente de 1 bit (0xE000) a la VRAM en DE, a 4 bits por punto con los col
+	call dibujo1bit_a_vram		;811b
 	ret			;811e
 
 ; ----------------------------------------------------------------------
-; DATOS fuente_a_vram_vars: Colores, cuentas y punteros de prog:812B
+; DATOS dibujo1bit_vars: Colores, cuentas y punteros de prog:812B
 ;   0x811f..0x812b  (12 bytes)
-DATA_fuente_a_vram_vars:
+DATA_dibujo1bit_vars:
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h	; 811f  ............
 
 ; ======================================================================
@@ -178,57 +178,57 @@ DATA_fuente_a_vram_vars:
 ; ======================================================================
 
 
-fuente_a_vram:		; Pasa la fuente de 1 bit (0xE000) a la VRAM en DE, a 4 bits por punto con los colores de A (nibble alto = fondo, bajo = tinta): 0x50 filas de 0x30 grupos de 4 bytes
+dibujo1bit_a_vram:		; Pasa un dibujo de 1 bit (0xE000, 384 x 80) a la VRAM en DE, a 4 bits por punto con los colores de A (los bits a 1 con el nibble alto en el punto izquierdo y el bajo en el derecho): 0x50 filas de 0x30 grupos de 4 bytes
 	ld b,a			;812b
 	and 00fh		;812c
-	ld (0811fh),a		;812e   ; 0x811F variable de fuente_a_vram
+	ld (0811fh),a		;812e   ; 0x811F variable de dibujo1bit_a_vram
 	ld a,b			;8131
 	and 0f0h		;8132
-	ld (08120h),a		;8134   ; 0x8120 variable de fuente_a_vram
+	ld (08120h),a		;8134   ; 0x8120 variable de dibujo1bit_a_vram
 	ld hl,0e000h		;8137
-	ld (08125h),hl		;813a   ; 0x8125 argumento de fuente_a_vram
-	ld (08123h),de		;813d   ; 0x8123 argumento de fuente_a_vram
+	ld (08125h),hl		;813a   ; 0x8125 argumento de dibujo1bit_a_vram
+	ld (08123h),de		;813d   ; 0x8123 argumento de dibujo1bit_a_vram
 	ld a,050h		;8141   ; 0x50 filas
-	ld (08122h),a		;8143   ; 0x8122 variable de fuente_a_vram
+	ld (08122h),a		;8143   ; 0x8122 variable de dibujo1bit_a_vram
 L_8146:
 	ld a,030h		;8146   ; de 0x30 grupos
-	ld (08121h),a		;8148   ; 0x8121 variable de fuente_a_vram
+	ld (08121h),a		;8148   ; 0x8121 variable de dibujo1bit_a_vram
 L_814B:
-	ld hl,(08125h)		;814b   ; 0x8125 argumento de fuente_a_vram
+	ld hl,(08125h)		;814b   ; 0x8125 argumento de dibujo1bit_a_vram
 	ld c,(hl)			;814e
 	inc hl			;814f
-	ld (08125h),hl		;8150   ; 0x8125 argumento de fuente_a_vram
-	ld a,(08120h)		;8153   ; 0x8120 variable de fuente_a_vram
+	ld (08125h),hl		;8150   ; 0x8125 argumento de dibujo1bit_a_vram
+	ld a,(08120h)		;8153   ; 0x8120 variable de dibujo1bit_a_vram
 	ld d,a			;8156
-	ld a,(0811fh)		;8157   ; 0x811F variable de fuente_a_vram
+	ld a,(0811fh)		;8157   ; 0x811F variable de dibujo1bit_a_vram
 	ld e,a			;815a
 	ld hl,08127h		;815b
 	call expande_byte		;815e   ; 1 byte de la fuente -> 4 bytes de pantalla
-	ld hl,(08123h)		;8161   ; 0x8123 argumento de fuente_a_vram
+	ld hl,(08123h)		;8161   ; 0x8123 argumento de dibujo1bit_a_vram
 	ld a,040h		;8164
 	call vram_escribe_dir		;8166   ; direccion de VRAM para escribir
-	ld bc,(08945h)		;8169   ; 0x8945 variable de fuente_a_vram, imagen_eleccion, imagen_final_nivel
+	ld bc,(08945h)		;8169   ; 0x8945 variable de dibujo1bit_a_vram, imagen_eleccion, imagen_final_ronda
 	ld hl,08127h		;816d
 	di			;8170
 	outi		;8171   ; los 4 bytes al VDP
 	outi		;8173
 	outi		;8175
 	outi		;8177
-	ld hl,(08123h)		;8179   ; 0x8123 argumento de fuente_a_vram
+	ld hl,(08123h)		;8179   ; 0x8123 argumento de dibujo1bit_a_vram
 	ld de,00004h		;817c
 	add hl,de			;817f
-	ld (08123h),hl		;8180   ; 0x8123 argumento de fuente_a_vram
-	ld a,(08121h)		;8183   ; 0x8121 variable de fuente_a_vram
+	ld (08123h),hl		;8180   ; 0x8123 argumento de dibujo1bit_a_vram
+	ld a,(08121h)		;8183   ; 0x8121 variable de dibujo1bit_a_vram
 	dec a			;8186
-	ld (08121h),a		;8187   ; 0x8121 variable de fuente_a_vram
+	ld (08121h),a		;8187   ; 0x8121 variable de dibujo1bit_a_vram
 	jp nz,L_814B		;818a
-	ld hl,(08123h)		;818d   ; 0x8123 argumento de fuente_a_vram
+	ld hl,(08123h)		;818d   ; 0x8123 argumento de dibujo1bit_a_vram
 	ld de,00040h		;8190   ; la fila siguiente: 0x40 bytes mas abajo (en SCREEN 7 cada linea son 256)
 	add hl,de			;8193
-	ld (08123h),hl		;8194   ; 0x8123 argumento de fuente_a_vram
-	ld a,(08122h)		;8197   ; 0x8122 variable de fuente_a_vram
+	ld (08123h),hl		;8194   ; 0x8123 argumento de dibujo1bit_a_vram
+	ld a,(08122h)		;8197   ; 0x8122 variable de dibujo1bit_a_vram
 	dec a			;819a
-	ld (08122h),a		;819b   ; 0x8122 variable de fuente_a_vram
+	ld (08122h),a		;819b   ; 0x8122 variable de dibujo1bit_a_vram
 	jp nz,L_8146		;819e
 	ret			;81a1
 sigue_inicio:		; Interrupcion propia, la RAM en la pagina 0 con el motor de musica, y a main (BD3C)
@@ -280,7 +280,7 @@ prepara_vdp:		; Puertos del VDP (de 0x0006/0x0007 de la BIOS, aunque al final lo
 	ld a,(00007h)		;820e
 	ld a,098h		;8211
 	ld hl,00000h		;8213
-	ld (08945h),hl		;8216   ; 0x8945 variable de fuente_a_vram, imagen_eleccion, imagen_final_nivel
+	ld (08945h),hl		;8216   ; 0x8945 variable de dibujo1bit_a_vram, imagen_eleccion, imagen_final_ronda
 	ld (08947h),hl		;8219   ; 0x8947 variable de borra_pagina0, espera_vdp, hmmc
 	ld (08949h),hl		;821c   ; 0x8949 variable de pon_color, pon_paleta, prepara_vdp
 	ld (0894bh),hl		;821f   ; 0x894B variable de borra_pagina0, hmmc, hmmm
@@ -1477,7 +1477,7 @@ DATA_direccion_antes:
 
 direccion_nueva:		; La direccion pulsada (898C la de antes): 0 si es la misma que el cuadro anterior; arriba y abajo cambiadas (1 <-> 4)
 	ld hl,00002h		;898d   ; L = la direccion pulsada (89BA)
-	call direccion_pulsada		;8990   ; direccion_pulsada: La direccion pulsada (0 nada)
+	call direccion_pulsada		;8990   ; direccion_pulsada: El codigo de la tecla pulsada (0 nada)
 	ld h,000h		;8993
 	inc l			;8995
 	dec l			;8996
@@ -1502,34 +1502,34 @@ L_89B5:
 	ld (0898ch),a		;89b6   ; 0x898C variable de direccion_nueva, direccion_nueva_b
 L_89B9:
 	ret			;89b9
-direccion_pulsada:		; La direccion pulsada (0 nada): cursores, teclado numerico, mandos 1 y 2; la primera que encuentre
-	call boton_disparo		;89ba   ; boton_disparo: 1 si espacio o el boton de un mando (L = 0 si nada)
+direccion_pulsada:		; El codigo de la tecla pulsada (0 nada): 1 disparo, 2 izquierda, 3 derecha, 4 arriba, 5 abajo, 6 ESC (cursores, teclado numerico, espacio y los dos mandos); la primera que encuentre
+	call boton_disparo		;89ba   ; boton_disparo: L = 1 si el boton 1 del mando A o del B, o el espacio (fila 8 bit 0)
 	ld a,l			;89bd
 	or a			;89be
 	ret nz			;89bf
-	call tecla_2		;89c0   ; tecla_2: 2 si fila 9 bit 7 (4 del teclado numerico) o fila 8 bit 4 (izquierda)
+	call tecla_2		;89c0   ; tecla_2: L = 2 si el 4 del teclado numerico (fila 9 bit 7) o el cursor izquierda (fila 8
 	ld a,l			;89c3
 	or a			;89c4
 	ret nz			;89c5
-	call tecla_3		;89c6   ; tecla_3: 3 si fila 10 bit 2 (8 del teclado numerico) o fila 8 bit 7 (derecha)
+	call tecla_3		;89c6   ; tecla_3: L = 3 si el 6 del teclado numerico (fila 10 bit 1) o el cursor derecha (fila 8 b
 	ld a,l			;89c9
 	or a			;89ca
 	ret nz			;89cb
-	call tecla_4		;89cc   ; tecla_4: 4 si fila 8 bit 5 (arriba) o fila 10 bit 0 (6 del teclado numerico)
+	call tecla_4		;89cc   ; tecla_4: L = 4 si el cursor arriba (fila 8 bit 5) o el 5 del teclado numerico (fila 10 bi
 	ld a,l			;89cf
 	or a			;89d0
 	ret nz			;89d1
-	call tecla_5		;89d2   ; tecla_5: 5 si fila 10 bit 3 (9 del teclado numerico) o fila 8 bit 6 (abajo)
+	call tecla_5		;89d2   ; tecla_5: L = 5 si el 8 del teclado numerico (fila 10 bit 3) o el cursor abajo (fila 8 bit
 	ld a,l			;89d5
 	or a			;89d6
 	ret nz			;89d7
-	call tecla_6		;89d8   ; tecla_6: 6 si fila 7 bit 2 (ESC)
+	call tecla_6		;89d8   ; tecla_6: L = 6 si ESC (fila 7 bit 2)
 	ld a,l			;89db
 	or a			;89dc
 	ret nz			;89dd
-	call mando_dir		;89de   ; mando_dir: La direccion del mando 1 o, si no, la del 2, pasada por la tabla 8A7C
+	call mando_dir		;89de   ; mando_dir: La palanca del mando A o, si no, la del B, pasada a codigo del juego por la tabl
 	ret			;89e1
-boton_disparo:		; 1 si espacio o el boton de un mando (L = 0 si nada)
+boton_disparo:		; L = 1 si el boton 1 del mando A o del B, o el espacio (fila 8 bit 0); 0 si nada
 	ld l,001h		;89e2
 	ld a,001h		;89e4
 	call mando_boton		;89e6   ; mando_boton: El boton 1 del mando A (A = 1) o B (A = 2)
@@ -1545,7 +1545,7 @@ boton_disparo:		; 1 si espacio o el boton de un mando (L = 0 si nada)
 	ret z			;89f9
 	ld l,000h		;89fa
 	ret			;89fc
-tecla_2:		; 2 si fila 9 bit 7 (4 del teclado numerico) o fila 8 bit 4 (izquierda)
+tecla_2:		; L = 2 si el 4 del teclado numerico (fila 9 bit 7) o el cursor izquierda (fila 8 bit 4)
 	ld l,002h		;89fd
 	ld c,009h		;89ff
 	call lee_fila		;8a01   ; lee_fila: Lee la fila C del teclado (PPI
@@ -1557,7 +1557,7 @@ tecla_2:		; 2 si fila 9 bit 7 (4 del teclado numerico) o fila 8 bit 4 (izquierda
 	ret z			;8a0e
 	ld l,000h		;8a0f
 	ret			;8a11
-tecla_3:		; 3 si fila 10 bit 2 (8 del teclado numerico) o fila 8 bit 7 (derecha)
+tecla_3:		; L = 3 si el 6 del teclado numerico (fila 10 bit 1) o el cursor derecha (fila 8 bit 7)
 	ld l,003h		;8a12
 	ld c,00ah		;8a14
 	call lee_fila		;8a16   ; lee_fila: Lee la fila C del teclado (PPI
@@ -1569,7 +1569,7 @@ tecla_3:		; 3 si fila 10 bit 2 (8 del teclado numerico) o fila 8 bit 7 (derecha)
 	ret z			;8a23
 	ld l,000h		;8a24
 	ret			;8a26
-tecla_4:		; 4 si fila 8 bit 5 (arriba) o fila 10 bit 0 (6 del teclado numerico)
+tecla_4:		; L = 4 si el cursor arriba (fila 8 bit 5) o el 5 del teclado numerico (fila 10 bit 0)
 	ld l,004h		;8a27
 	ld c,008h		;8a29
 	call lee_fila		;8a2b   ; lee_fila: Lee la fila C del teclado (PPI
@@ -1581,7 +1581,7 @@ tecla_4:		; 4 si fila 8 bit 5 (arriba) o fila 10 bit 0 (6 del teclado numerico)
 	ret z			;8a38
 	ld l,000h		;8a39
 	ret			;8a3b
-tecla_5:		; 5 si fila 10 bit 3 (9 del teclado numerico) o fila 8 bit 6 (abajo)
+tecla_5:		; L = 5 si el 8 del teclado numerico (fila 10 bit 3) o el cursor abajo (fila 8 bit 6)
 	ld l,005h		;8a3c
 	ld c,00ah		;8a3e
 	call lee_fila		;8a40   ; lee_fila: Lee la fila C del teclado (PPI
@@ -1593,7 +1593,7 @@ tecla_5:		; 5 si fila 10 bit 3 (9 del teclado numerico) o fila 8 bit 6 (abajo)
 	ret z			;8a4d
 	ld l,000h		;8a4e
 	ret			;8a50
-tecla_6:		; 6 si fila 7 bit 2 (ESC)
+tecla_6:		; L = 6 si ESC (fila 7 bit 2)
 	ld l,006h		;8a51
 	ld c,007h		;8a53
 	call lee_fila		;8a55   ; lee_fila: Lee la fila C del teclado (PPI
@@ -1601,7 +1601,7 @@ tecla_6:		; 6 si fila 7 bit 2 (ESC)
 	ret z			;8a5a
 	ld l,000h		;8a5b
 	ret			;8a5d
-mando_dir:		; La direccion del mando 1 o, si no, la del 2, pasada por la tabla 8A7C
+mando_dir:		; La palanca del mando A o, si no, la del B, pasada a codigo del juego por la tabla 8A7C (arriba 5, derecha 3, abajo 4, izquierda 2; las diagonales 0)
 	ld l,000h		;8a5e
 	ld a,001h		;8a60
 	call mando_direccion		;8a62   ; mando_direccion: La palanca del mando A (A = 1) o B (A = 2)
@@ -1622,8 +1622,8 @@ L_8A72:
 	jp L_8A69		;8a79
 
 ; ----------------------------------------------------------------------
-; DATOS mando_a_tecla: De 0-8 de GTSTCK al codigo de tecla del juego (1
-;   arriba?, 3 derecha, 4, 2 izquierda...)
+; DATOS mando_a_tecla: De la palanca (0-8 como GTSTCK) al codigo del juego: 0,
+;   5 (arriba), 0, 3 (derecha), 0, 4 (abajo), 0, 2 (izquierda), 0
 ;   0x8a7c..0x8a85  (9 bytes)
 DATA_mando_a_tecla:
 	defb 000h,005h,000h,003h,000h,004h,000h,002h,000h	; 8a7c  .........
@@ -1633,7 +1633,7 @@ DATA_mando_a_tecla:
 ; ======================================================================
 
 
-tecla_arriba_abajo:		; 0 si arriba, 1 si abajo... (fila 8 bits 5 y 6; 5 si nada)
+tecla_arriba_abajo:		; L = 5 si el cursor arriba (fila 8 bit 5), 1 si el cursor abajo (bit 6), 0 si ninguno
 	ld hl,00005h		;8a85
 	ld c,008h		;8a88
 	call lee_fila		;8a8a   ; lee_fila: Lee la fila C del teclado (PPI
@@ -1646,7 +1646,7 @@ tecla_arriba_abajo:		; 0 si arriba, 1 si abajo... (fila 8 bits 5 y 6; 5 si nada)
 	ret z			;8a99
 	ld l,000h		;8a9a
 	ret			;8a9c
-tecla_4b:		; 4 si fila 9 bit 5 (2 del teclado numerico) o fila 8 bit 5
+tecla_4b:		; L = 4 si el 2 del teclado numerico (fila 9 bit 5) o el cursor arriba (fila 8 bit 5): en los menus el 2 numerico hace de arriba
 	ld l,004h		;8a9d
 	ld c,009h		;8a9f
 	call lee_fila		;8aa1   ; lee_fila: Lee la fila C del teclado (PPI
@@ -1660,7 +1660,7 @@ tecla_4b:		; 4 si fila 9 bit 5 (2 del teclado numerico) o fila 8 bit 5
 	ret			;8ab1
 direccion_nueva_b:		; Como direccion_nueva (898D) con la otra lista de teclas (8ADF)
 	ld hl,00002h		;8ab2   ; L = la direccion pulsada (lista B, 8ADF)
-	call direccion_pulsada_b		;8ab5   ; direccion_pulsada_b: Como direccion_pulsada (89BA) con tecla_4b en lugar de tecla_4
+	call direccion_pulsada_b		;8ab5   ; direccion_pulsada_b: Como direccion_pulsada (89BA) con tecla_4b (2 numerico o arriba) en lugar de tec
 	ld h,000h		;8ab8
 	inc l			;8aba
 	dec l			;8abb
@@ -1685,32 +1685,32 @@ L_8ADA:
 	ld (0898ch),a		;8adb   ; 0x898C variable de direccion_nueva, direccion_nueva_b
 L_8ADE:
 	ret			;8ade
-direccion_pulsada_b:		; Como direccion_pulsada (89BA) con tecla_4b en lugar de tecla_4
-	call boton_disparo		;8adf   ; boton_disparo: 1 si espacio o el boton de un mando (L = 0 si nada)
+direccion_pulsada_b:		; Como direccion_pulsada (89BA) con tecla_4b (2 numerico o arriba) en lugar de tecla_4 (5 numerico o arriba)
+	call boton_disparo		;8adf   ; boton_disparo: L = 1 si el boton 1 del mando A o del B, o el espacio (fila 8 bit 0)
 	ld a,l			;8ae2
 	or a			;8ae3
 	ret nz			;8ae4
-	call tecla_2		;8ae5   ; tecla_2: 2 si fila 9 bit 7 (4 del teclado numerico) o fila 8 bit 4 (izquierda)
+	call tecla_2		;8ae5   ; tecla_2: L = 2 si el 4 del teclado numerico (fila 9 bit 7) o el cursor izquierda (fila 8
 	ld a,l			;8ae8
 	or a			;8ae9
 	ret nz			;8aea
-	call tecla_3		;8aeb   ; tecla_3: 3 si fila 10 bit 2 (8 del teclado numerico) o fila 8 bit 7 (derecha)
+	call tecla_3		;8aeb   ; tecla_3: L = 3 si el 6 del teclado numerico (fila 10 bit 1) o el cursor derecha (fila 8 b
 	ld a,l			;8aee
 	or a			;8aef
 	ret nz			;8af0
-	call tecla_4b		;8af1   ; tecla_4b: 4 si fila 9 bit 5 (2 del teclado numerico) o fila 8 bit 5
+	call tecla_4b		;8af1   ; tecla_4b: L = 4 si el 2 del teclado numerico (fila 9 bit 5) o el cursor arriba (fila 8 bit
 	ld a,l			;8af4
 	or a			;8af5
 	ret nz			;8af6
-	call tecla_5		;8af7   ; tecla_5: 5 si fila 10 bit 3 (9 del teclado numerico) o fila 8 bit 6 (abajo)
+	call tecla_5		;8af7   ; tecla_5: L = 5 si el 8 del teclado numerico (fila 10 bit 3) o el cursor abajo (fila 8 bit
 	ld a,l			;8afa
 	or a			;8afb
 	ret nz			;8afc
-	call tecla_6		;8afd   ; tecla_6: 6 si fila 7 bit 2 (ESC)
+	call tecla_6		;8afd   ; tecla_6: L = 6 si ESC (fila 7 bit 2)
 	ld a,l			;8b00
 	or a			;8b01
 	ret nz			;8b02
-	call mando_dir		;8b03   ; mando_dir: La direccion del mando 1 o, si no, la del 2, pasada por la tabla 8A7C
+	call mando_dir		;8b03   ; mando_dir: La palanca del mando A o, si no, la del B, pasada a codigo del juego por la tabl
 	ret			;8b06
 
 ; ----------------------------------------------------------------------
@@ -2328,7 +2328,7 @@ DATA_vacia_hueco2:
 vacia_90a6:		; `ret` (SIN LLAMAR)
 	ret			;90a6
 imagen_titulo:		; La imagen de la presentacion a la VRAM: p07-p08 desde 4000, 0x366D bytes en RLE de 4 bits (90C6)
-	ld bc,(08945h)		;90a7   ; 0x8945 variable de fuente_a_vram, imagen_eleccion, imagen_final_nivel
+	ld bc,(08945h)		;90a7   ; 0x8945 variable de dibujo1bit_a_vram, imagen_eleccion, imagen_final_ronda
 	ld a,c			;90ab
 	ld (L_90DE+1),a		;90ac
 	ld a,040h		;90af
@@ -2366,7 +2366,7 @@ L_90DE:
 	jp nz,imagen_rle		;90e5   ; imagen_rle: RLE de un byte
 	ret			;90e8
 imagen_partida:		; La pantalla de la partida a la VRAM: p0C-p0D desde 408F (0x3F71) y p0E desde 4000 (0x1508), en RLE de dos colores por byte (911C)
-	ld bc,(08945h)		;90e9   ; 0x8945 variable de fuente_a_vram, imagen_eleccion, imagen_final_nivel
+	ld bc,(08945h)		;90e9   ; 0x8945 variable de dibujo1bit_a_vram, imagen_eleccion, imagen_final_ronda
 	ld a,c			;90ed
 	ld (09164h),a		;90ee   ; 0x9164 variable de imagen_partida
 	ld a,040h		;90f1
@@ -2444,8 +2444,8 @@ L_9160:
 	dec d			;916b
 	jp p,imagen_rle2		;916c   ; imagen_rle2: RLE con la pareja de colores y la cuenta en el mismo byte (nibble bajo = cuantas
 	ret			;916f
-imagen_final_nivel:		; La imagen del final de nivel a la VRAM: p0E-p0F desde 5510, 0x26D4 bytes en RLE (90C6)
-	ld bc,(08945h)		;9170   ; 0x8945 variable de fuente_a_vram, imagen_eleccion, imagen_final_nivel
+imagen_final_ronda:		; La imagen del final de ronda a la VRAM: p0E-p0F desde 5510, 0x26D4 bytes en RLE (90C6)
+	ld bc,(08945h)		;9170   ; 0x8945 variable de dibujo1bit_a_vram, imagen_eleccion, imagen_final_ronda
 	ld a,c			;9174
 	ld (L_90DE+1),a		;9175
 	ld a,040h		;9178
@@ -2851,7 +2851,7 @@ DATA_musica_vars:
 
 
 ; ----------------------------------------------------------------------
-; ===== Pantallas de la partida: GAME OVER, pausa, efectos, marcadores, final de nivel =====
+; ===== Pantallas de la partida: GAME OVER, pausa, efectos, marcadores, final de ronda =====
 ; ----------------------------------------------------------------------
 game_over:		; GAME OVER: ventanas en el centro y las letras de "GAME  OVER" saliendo una a una con colores que cambian, hasta que se pulse algo o pasen 30 esperas
 	ld hl,00000h		;942c
@@ -3127,15 +3127,15 @@ L_9665:
 	ld hl,00007h		;9682
 	call texto_fino		;9685   ; texto_fino: Pinta la cadena DE en la posicion en puntos (de la pila) con el color HL
 	ret			;9688
-final_nivel:		; El final de un nivel (tras la ronda 9): su imagen (9170) con su paleta y musica (la 6, o la 5 tras el ultimo); espera una tecla
-	ld (09ff9h),hl		;9689   ; 0x9FF9 argumento de final_nivel
+final_ronda:		; El final de una ronda (tras la fase 9): su imagen (9170) con su paleta y musica (la 6, o la 5 tras la ultima); espera una tecla
+	ld (09ff9h),hl		;9689   ; 0x9FF9 argumento de final_ronda
 	ld hl,(09422h)		;968c   ; 0x9422 cancion
-	ld (09ffbh),hl		;968f   ; 0x9FFB argumento de final_nivel
+	ld (09ffbh),hl		;968f   ; 0x9FFB argumento de final_ronda
 	ld hl,(09420h)		;9692   ; 0x9420 pantalla puesta
 	push hl			;9695
 	ld hl,00050h		;9696
 	push hl			;9699
-	ld de,(09ff9h)		;969a   ; 0x9FF9 argumento de final_nivel
+	ld de,(09ff9h)		;969a   ; 0x9FF9 argumento de final_ronda
 	ld hl,0000eh		;969e
 	call c_mul32		;96a1   ; c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
 	pop de			;96a4   ; quita de la pila el argumento que se le paso
@@ -3146,13 +3146,13 @@ final_nivel:		; El final de un nivel (tras la ronda 9): su imagen (9170) con su 
 	call fundido_salida		;96ad   ; fundido_salida: Para la musica y oscurece la paleta en 8 pasos hasta negro
 	ld hl,00050h		;96b0
 	push hl			;96b3
-	ld de,(09ff9h)		;96b4   ; 0x9FF9 argumento de final_nivel
+	ld de,(09ff9h)		;96b4   ; 0x9FF9 argumento de final_ronda
 	ld hl,0000eh		;96b8
 	call c_mul32		;96bb   ; c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
 	pop de			;96be   ; quita de la pila el argumento que se le paso
 	add hl,de			;96bf
-	call imagen_final_nivel		;96c0   ; imagen_final_nivel: La imagen del final de nivel a la VRAM
-	ld de,(09ff9h)		;96c3   ; tras el nivel 5: cancion 5
+	call imagen_final_ronda		;96c0
+	ld de,(09ff9h)		;96c3   ; tras la ronda 5: cancion 5
 	ld hl,00005h		;96c7
 	call c_eq		;96ca   ; c_eq: HL = 1 si HL == DE, 0 si no
 	jp nz,L_96D9		;96cd
@@ -3168,15 +3168,15 @@ L_96DF:
 L_96E5:
 	ld hl,00050h		;96e5
 	push hl			;96e8
-	ld de,(09ff9h)		;96e9   ; 0x9FF9 argumento de final_nivel
+	ld de,(09ff9h)		;96e9   ; 0x9FF9 argumento de final_ronda
 	ld hl,0000eh		;96ed
 	call c_mul32		;96f0   ; c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
 	pop de			;96f3   ; quita de la pila el argumento que se le paso
 	add hl,de			;96f4
 	ld (09420h),hl		;96f5   ; 0x9420 pantalla puesta
-	ld hl,(09ffbh)		;96f8   ; 0x9FFB argumento de final_nivel
+	ld hl,(09ffbh)		;96f8   ; 0x9FFB argumento de final_ronda
 	ld (09422h),hl		;96fb   ; 0x9422 cancion
-	ld de,(09ff9h)		;96fe   ; 0x9FF9 argumento de final_nivel
+	ld de,(09ff9h)		;96fe   ; 0x9FF9 argumento de final_ronda
 	ld hl,00005h		;9702
 	call c_eq		;9705   ; c_eq: HL = 1 si HL == DE, 0 si no
 	jp nz,L_971E		;9708
@@ -3201,7 +3201,7 @@ DATA_salto_suelto:
 
 
 L_971E:
-	call musica_estado		;971e   ; tras el nivel 5: la ultima pantalla (D75A) hasta que acabe (0x15) o se pulse algo
+	call musica_estado		;971e   ; tras la ronda 5: la ultima pantalla (D75A) hasta que acabe (0x15) o se pulse algo
 	ld de,00015h		;9721
 	ex de,hl			;9724
 	call c_ugt		;9725   ; c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
@@ -3277,15 +3277,15 @@ L_979B:
 	jp L_9794		;97ca
 L_97CD:
 	ret			;97cd
-marcador_nivel:		; Pinta el nivel (HL) y la ronda (DE)
+marcador_ronda:		; Pinta la ronda (HL) y la fase (DE)
 	ex de,hl			;97ce
-	ld (0a009h),hl		;97cf   ; 0xA009 argumento de marcador_nivel
-	ld (0a007h),de		;97d2   ; 0xA007 argumento de marcador_nivel
+	ld (0a009h),hl		;97cf   ; 0xA009 argumento de marcador_ronda
+	ld (0a007h),de		;97d2   ; 0xA007 argumento de marcador_ronda
 	ld hl,0933bh		;97d6
-	ld (0a00bh),hl		;97d9   ; 0xA00B argumento de marcador_nivel
-	ld hl,(0a009h)		;97dc   ; 0xA009 argumento de marcador_nivel
+	ld (0a00bh),hl		;97d9   ; 0xA00B argumento de marcador_ronda
+	ld hl,(0a009h)		;97dc   ; 0xA009 argumento de marcador_ronda
 	push hl			;97df
-	ld de,(0a00bh)		;97e0   ; 0xA00B argumento de marcador_nivel
+	ld de,(0a00bh)		;97e0   ; 0xA00B argumento de marcador_ronda
 	ld hl,00002h		;97e4
 	call numero_texto		;97e7   ; numero_texto: Escribe el numero BC en el texto DE
 	ld de,00007h		;97ea
@@ -3300,12 +3300,12 @@ marcador_nivel:		; Pinta el nivel (HL) y la ronda (DE)
 	ld de,00009h		;9801
 	add hl,de			;9804
 	push hl			;9805
-	ld de,(0a00bh)		;9806   ; 0xA00B argumento de marcador_nivel
+	ld de,(0a00bh)		;9806   ; 0xA00B argumento de marcador_ronda
 	ld hl,00007h		;980a
 	call texto_fino		;980d   ; texto_fino: Pinta la cadena DE en la posicion en puntos (de la pila) con el color HL
-	ld hl,(0a007h)		;9810   ; 0xA007 argumento de marcador_nivel
+	ld hl,(0a007h)		;9810   ; 0xA007 argumento de marcador_ronda
 	push hl			;9813
-	ld de,(0a00bh)		;9814   ; 0xA00B argumento de marcador_nivel
+	ld de,(0a00bh)		;9814   ; 0xA00B argumento de marcador_ronda
 	ld hl,00002h		;9818
 	call numero_texto		;981b   ; numero_texto: Escribe el numero BC en el texto DE
 	ld de,00007h		;981e
@@ -3320,7 +3320,7 @@ marcador_nivel:		; Pinta el nivel (HL) y la ronda (DE)
 	ld de,00009h		;9835
 	add hl,de			;9838
 	push hl			;9839
-	ld de,(0a00bh)		;983a   ; 0xA00B argumento de marcador_nivel
+	ld de,(0a00bh)		;983a   ; 0xA00B argumento de marcador_ronda
 	ld hl,00007h		;983e
 	call texto_fino		;9841   ; texto_fino: Pinta la cadena DE en la posicion en puntos (de la pila) con el color HL
 	ld hl,00000h		;9844
@@ -3734,8 +3734,8 @@ L_9B9E:
 	ret			;9b9e
 
 ; ----------------------------------------------------------------------
-; DATOS paletas: Dos paletas de 16 colores (2 bytes cada uno): 9B9F la de la
-;   partida, 9BDF la del final de nivel
+; DATOS paletas: Tres paletas de 16 colores (2 bytes cada uno): 9B9F la de la
+;   partida, 9BBF la de los records, 9BDF la del final de ronda
 ;   0x9b9f..0x9bff  (96 bytes)
 DATA_paletas:
 	defb 000h,000h,017h,001h,071h,001h,065h,002h,011h,006h,027h,006h,063h,006h,066h,006h	; 9b9f  ....q.e...'.c.f.
@@ -4193,9 +4193,9 @@ DATA_vars_pantallas:
 
 
 ; ----------------------------------------------------------------------
-; ===== Resumen de la ronda y puntos (10 cifras decimales) =====
+; ===== Resumen de la fase y puntos (10 cifras decimales) =====
 ; ----------------------------------------------------------------------
-resumen_ronda:		; El resumen de la ronda en una ventana: STAGE SCORE, cada jugada (1, 2, 3 y 4 lineas) por sus puntos (40, 100, 300, 1200), las caidas (DROPS), el total; lo suma a la puntuacion y espera 120 vueltas o una tecla
+resumen_ronda:		; El resumen de la fase en una ventana: STAGE SCORE, cada jugada (1, 2, 3 y 4 lineas) por sus puntos (40, 100, 300, 1200), las caidas (DROPS), el total; lo suma a la puntuacion y espera 120 vueltas o una tecla
 	exx			;a0bb
 	pop bc			;a0bc
 	pop de			;a0bd
@@ -4438,7 +4438,7 @@ resumen_ronda:		; El resumen de la ronda en una ventana: STAGE SCORE, cada jugad
 	ld de,00003h		;a2d9
 	ex de,hl			;a2dc
 	call texto		;a2dd   ; texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
-	ld de,(0a629h)		;a2e0   ; el total de la ronda
+	ld de,(0a629h)		;a2e0   ; el total de la fase
 	ld hl,00028h		;a2e4
 	call c_mul32		;a2e7   ; c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
 	push hl			;a2ea
@@ -4854,7 +4854,7 @@ L_A628:
 	ret			;a628
 
 ; ----------------------------------------------------------------------
-; DATOS resumen_vars: Variables del resumen de ronda y los textos: A63D "STAGE
+; DATOS resumen_vars: Variables del resumen de fase y los textos: A63D "STAGE
 ;   SCORE", A64E "SINGLE    40 *    =", A662 DOUBLE, A676 TRIPLE, A68A TETRIS,
 ;   A69E "DROPS", A6B2 "TOTAL", A6C6 "SCORE"
 ;   0xa629..0xa700  (215 bytes)
@@ -4881,9 +4881,9 @@ DATA_resumen_vars:
 
 
 ; ----------------------------------------------------------------------
-; ===== Pantalla de eleccion: nivel, ronda y musica =====
+; ===== Pantalla de eleccion: ronda, fase y musica =====
 ; ----------------------------------------------------------------------
-eleccion:		; La pantalla de eleccion: nivel (6) y ronda (10) con dos recuadros que se mueven con los cursores, luego la musica (SILENCE, TECHNOTRIS, KARINKA, TROIKA) sonando al elegirla; vuelve nivel * 10 + ronda. Pone la puntuacion a 0
+eleccion:		; La pantalla de eleccion: ronda (6) y fase (10) con dos recuadros que se mueven con los cursores, luego la musica (SILENCE, TECHNOTRIS, KARINKA, TROIKA) sonando al elegirla; vuelve ronda * 10 + fase. Pone la puntuacion a 0
 	jp L_A703		;a700
 L_A703:
 	ld hl,00000h		;a703
@@ -5178,7 +5178,7 @@ L_A9CB:
 	ld de,00004h		;a9d1
 	call c_ne		;a9d4   ; c_ne: HL = 1 si HL != DE, 0 si no
 	jp z,L_AAB9		;a9d7
-	call tecla_arriba_abajo		;a9da   ; tecla_arriba_abajo: 0 si arriba, 1 si abajo... (fila 8 bits 5 y 6
+	call tecla_arriba_abajo		;a9da   ; tecla_arriba_abajo: L = 5 si el cursor arriba (fila 8 bit 5), 1 si el cursor abajo (bit 6), 0 si nin
 	ld (0acd7h),hl		;a9dd   ; 0xACD7 variable de eleccion
 	ld a,h			;a9e0
 	or l			;a9e1
@@ -5291,7 +5291,7 @@ L_AACB:
 	ld hl,00000h		;aacb
 	ld (09422h),hl		;aace   ; 0x9422 cancion
 L_AAD1:
-	ld hl,(0acbdh)		;aad1   ; vuelve nivel * 10 + ronda
+	ld hl,(0acbdh)		;aad1   ; vuelve ronda * 10 + fase
 	push hl			;aad4
 	ld de,(0acc1h)		;aad5   ; 0xACC1 variable de eleccion
 	ld hl,0000ah		;aad9
@@ -5388,7 +5388,7 @@ L_AB97:
 	ld de,00004h		;ab9d
 	call c_ne		;aba0   ; c_ne: HL = 1 si HL != DE, 0 si no
 	jp z,L_AC78		;aba3
-	call tecla_arriba_abajo		;aba6   ; tecla_arriba_abajo: 0 si arriba, 1 si abajo... (fila 8 bits 5 y 6
+	call tecla_arriba_abajo		;aba6   ; tecla_arriba_abajo: L = 5 si el cursor arriba (fila 8 bit 5), 1 si el cursor abajo (bit 6), 0 si nin
 	ld (0ace5h),hl		;aba9   ; 0xACE5 variable de prueba_sonido
 	ld a,h			;abac
 	or l			;abad
@@ -5524,8 +5524,8 @@ DATA_musica_nombres:
 ; ----------------------------------------------------------------------
 records:		; La tabla de records (10): si la puntuacion entra (cifra a cifra con las 11 de cada record), la mete en su puesto corriendo las de debajo y pide el nombre (B170); luego la pinta. Con HL = DE = 0 solo la ensena
 	ex de,hl			;ad2e
-	ld (0b5f8h),hl		;ad2f   ; 0xB5F8 nivel (records)
-	ld (0b5f6h),de		;ad32   ; 0xB5F6 ronda (records)
+	ld (0b5f8h),hl		;ad2f   ; 0xB5F8 ronda (records)
+	ld (0b5f6h),de		;ad32   ; 0xB5F6 fase (records)
 	call fundido_salida		;ad36   ; fundido_salida: Para la musica y oscurece la paleta en 8 pasos hasta negro
 	ld hl,00000h		;ad39
 	ld (0b704h),hl		;ad3c   ; 0xB704 puesto (records)
@@ -5631,7 +5631,7 @@ L_AE04:
 	dec hl			;ae07
 	ld (0b706h),hl		;ae08   ; 0xB706 cifra o puesto (records)
 L_AE0B:
-	ld hl,(0b706h)		;ae0b   ; corre hacia abajo los de debajo: nombre, nivel, ronda y cifras
+	ld hl,(0b706h)		;ae0b   ; corre hacia abajo los de debajo: nombre, ronda, fase y cifras
 	inc hl			;ae0e
 	push hl			;ae0f
 	ld hl,(0b704h)		;ae10   ; 0xB704 puesto (records)
@@ -5663,7 +5663,7 @@ L_AE0B:
 	ld l,a			;ae38
 	pop de			;ae39
 	call c_strcpy		;ae3a   ; c_strcpy: strcpy(HL, DE)
-	ld hl,(0b6eeh)		;ae3d   ; 0xB6EE puntero a las rondas de los records
+	ld hl,(0b6eeh)		;ae3d   ; 0xB6EE puntero a las fases de los records
 	push hl			;ae40
 	ld hl,(0b706h)		;ae41   ; 0xB706 cifra o puesto (records)
 	add hl,hl			;ae44
@@ -5673,7 +5673,7 @@ L_AE0B:
 	inc hl			;ae48
 	ld h,(hl)			;ae49
 	ld l,a			;ae4a
-	ld de,(0b6eeh)		;ae4b   ; 0xB6EE puntero a las rondas de los records
+	ld de,(0b6eeh)		;ae4b   ; 0xB6EE puntero a las fases de los records
 	push hl			;ae4f
 	push de			;ae50
 	ld hl,(0b706h)		;ae51   ; 0xB706 cifra o puesto (records)
@@ -5685,7 +5685,7 @@ L_AE0B:
 	ld (hl),e			;ae59
 	inc hl			;ae5a
 	ld (hl),d			;ae5b
-	ld hl,(0b6d8h)		;ae5c   ; 0xB6D8 puntero a los niveles de los records
+	ld hl,(0b6d8h)		;ae5c   ; 0xB6D8 puntero a las rondas de los records
 	push hl			;ae5f
 	ld hl,(0b706h)		;ae60   ; 0xB706 cifra o puesto (records)
 	add hl,hl			;ae63
@@ -5695,7 +5695,7 @@ L_AE0B:
 	inc hl			;ae67
 	ld h,(hl)			;ae68
 	ld l,a			;ae69
-	ld de,(0b6d8h)		;ae6a   ; 0xB6D8 puntero a los niveles de los records
+	ld de,(0b6d8h)		;ae6a   ; 0xB6D8 puntero a las rondas de los records
 	push hl			;ae6e
 	push de			;ae6f
 	ld hl,(0b706h)		;ae70   ; 0xB706 cifra o puesto (records)
@@ -5792,8 +5792,8 @@ L_AEE4:
 	ld (hl),d			;af1a
 	jp L_AEDD		;af1b
 L_AF1E:
-	ld hl,(0b5f8h)		;af1e   ; 0xB5F8 nivel (records)
-	ld de,(0b6d8h)		;af21   ; 0xB6D8 puntero a los niveles de los records
+	ld hl,(0b5f8h)		;af1e   ; 0xB5F8 ronda (records)
+	ld de,(0b6d8h)		;af21   ; 0xB6D8 puntero a las rondas de los records
 	push hl			;af25
 	push de			;af26
 	ld hl,(0b704h)		;af27   ; 0xB704 puesto (records)
@@ -5804,8 +5804,8 @@ L_AF1E:
 	ld (hl),e			;af2e
 	inc hl			;af2f
 	ld (hl),d			;af30
-	ld hl,(0b5f6h)		;af31   ; 0xB5F6 ronda (records)
-	ld de,(0b6eeh)		;af34   ; 0xB6EE puntero a las rondas de los records
+	ld hl,(0b5f6h)		;af31   ; 0xB5F6 fase (records)
+	ld de,(0b6eeh)		;af34   ; 0xB6EE puntero a las fases de los records
 	push hl			;af38
 	push de			;af39
 	ld hl,(0b704h)		;af3a   ; 0xB704 puesto (records)
@@ -5842,7 +5842,7 @@ L_AF1E:
 	jp records_pinta		;af67   ; records_pinta: Pinta la tabla
 L_AF6A:
 	jp L_AD42		;af6a
-records_pinta:		; Pinta la tabla: "HIGH SCORE", "RANK NAME R S SCORE" y los 10 puestos con nombre, ronda, nivel y puntos
+records_pinta:		; Pinta la tabla: "HIGH SCORE", "RANK NAME R S SCORE" y los 10 puestos con nombre, ronda (R), fase (S) y puntos
 	ld a,011h		;af6d
 	call borra_pagina0		;af6f   ; borra_pagina0: HMMV de toda la pagina 0 con el byte A (512 x 212 = 0x200 x 0xD4)
 	ld hl,00001h		;af72
@@ -5936,7 +5936,7 @@ L_B00D:
 	ld de,00007h		;b039
 	ex de,hl			;b03c
 	call texto		;b03d   ; texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
-	ld hl,(0b6d8h)		;b040   ; 0xB6D8 puntero a los niveles de los records
+	ld hl,(0b6d8h)		;b040   ; 0xB6D8 puntero a las rondas de los records
 	push hl			;b043
 	ld hl,(0b704h)		;b044   ; 0xB704 puesto (records)
 	add hl,hl			;b047
@@ -5957,7 +5957,7 @@ L_B00D:
 	ld de,(0b712h)		;b061   ; 0xB712 variable de records_pinta
 	ld hl,(0b71eh)		;b065   ; 0xB71E variable de records_pinta
 	call texto		;b068   ; texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
-	ld hl,(0b6eeh)		;b06b   ; 0xB6EE puntero a las rondas de los records
+	ld hl,(0b6eeh)		;b06b   ; 0xB6EE puntero a las fases de los records
 	push hl			;b06e
 	ld hl,(0b704h)		;b06f   ; 0xB704 puesto (records)
 	add hl,hl			;b072
@@ -6592,10 +6592,10 @@ DATA_records_puntos:
 	defb 000h,000h,000h,000h,001h,000h,000h,000h,000h,000h,000h,000h,000h,000h	; b6ca  ..............
 
 ; ----------------------------------------------------------------------
-; DATOS records_nivel_ronda: B6D8 el puntero y los niveles (1 en todos) y B6EE
-;   el puntero y las rondas (9 a 0) de los records
+; DATOS records_ronda_fase: B6D8 el puntero y las rondas (1 en todos) y B6EE
+;   el puntero y las fases (9 a 0) de los records
 ;   0xb6d8..0xb71e  (70 bytes)
-DATA_records_nivel_ronda:
+DATA_records_ronda_fase:
 	defb 0dah,0b6h,001h,000h,001h,000h,001h,000h,001h,000h,001h,000h,001h,000h,001h,000h	; b6d8  ................
 	defb 001h,000h,001h,000h,001h,000h,0f0h,0b6h,009h,000h,008h,000h,007h,000h,006h,000h	; b6e8  ................
 	defb 005h,000h,004h,000h,003h,000h,002h,000h,001h,000h,000h,000h,000h,000h,000h,000h	; b6f8  ................
@@ -6618,26 +6618,26 @@ DATA_records_textos:
 	defb 000h,000h,000h,000h,000h,000h,000h,000h	; b79e  ........
 
 ; ----------------------------------------------------------------------
-; DATOS basura_por_nivel: Filas de basura al empezar cada nivel (0-5): 0, 3,
+; DATOS basura_por_ronda: Filas de basura al empezar cada ronda (0-5): 0, 3,
 ;   6, 8, 10, 12 (y 14, 15, 16, 17 sin uso)
 ;   0xb7a6..0xb7ba  (20 bytes)
-DATA_basura_por_nivel:
+DATA_basura_por_ronda:
 	defb 000h,000h,003h,000h,006h,000h,008h,000h,00ah,000h,00ch,000h,00eh,000h,00fh,000h	; b7a6  ................
 	defb 010h,000h,011h,000h	; b7b6
 
 ; ----------------------------------------------------------------------
-; DATOS espera_por_ronda: Espera por fila de cada ronda (0-9), en el reloj que
+; DATOS espera_por_fase: Espera por fila de cada fase (0-9), en el reloj que
 ;   sube 9 por cuadro: 1000, 900, 800, 700, 600, 500, 400, 300, 200, 150 (de
 ;   111 a 17 cuadros por fila)
 ;   0xb7ba..0xb7ce  (20 bytes)
-DATA_espera_por_ronda:
+DATA_espera_por_fase:
 	defb 0e8h,003h,084h,003h,020h,003h,0bch,002h,058h,002h,0f4h,001h,090h,001h,02ch,001h	; b7ba  .... ...X.....,.
 	defb 0c8h,000h,096h,000h	; b7ca
 
 ; ----------------------------------------------------------------------
-; DATOS lineas_por_ronda: Lineas para pasar cada ronda: 25 en las 10
+; DATOS lineas_por_fase: Lineas para pasar cada fase: 25 en las 10
 ;   0xb7ce..0xb7e2  (20 bytes)
-DATA_lineas_por_ronda:
+DATA_lineas_por_fase:
 	defb 019h,000h,019h,000h,019h,000h,019h,000h,019h,000h,019h,000h,019h,000h,019h,000h	; b7ce  ................
 	defb 019h,000h,019h,000h	; b7de
 
@@ -6678,9 +6678,9 @@ DATA_piezas_tabla:
 	defb 0d2h,0b8h,0e2h,0b8h,0f2h,0b8h,002h,0b9h	; b942  ........
 
 ; ----------------------------------------------------------------------
-; DATOS guion_demo0: El guion de demostracion del nivel 0 (500 bytes): "00"
-;   nivel y ronda, "N", y la partida grabada (cifras = pieza y giro; L, R, T,
-;   D, +, S); acaba en X. La partida que se juegue en el nivel 0 lo reescribe
+; DATOS guion_demo0: El guion de demostracion de la ronda 0 (500 bytes): "00"
+;   ronda y fase, "N", y la partida grabada (cifras = pieza y giro; L, R, T,
+;   D, +, S); acaba en X. La partida que se juegue en la ronda 0 lo reescribe
 ;   0xb94a..0xbb3e  (500 bytes)
 DATA_guion_demo0:
 	defb 030h,030h,04eh,035h,030h,04ch,04ch,044h,034h,031h,054h,054h,054h,052h,052h,052h	; b94a  00N50LLD41TTTRRR
@@ -6717,7 +6717,7 @@ DATA_guion_demo0:
 	defb 000h,000h,000h,000h	; bb3a
 
 ; ----------------------------------------------------------------------
-; DATOS guion_demo1: El guion de los niveles 1-5: "50" (nivel 5, ronda 0), las
+; DATOS guion_demo1: El guion de las rondas 1-5: "50" (ronda 5, fase 0), las
 ;   12 filas de basura en cifras, "N" y la partida; tambien lo reescribe la
 ;   ultima partida
 ;   0xbb3e..0xbd32  (500 bytes)
@@ -6769,24 +6769,24 @@ DATA_demo_str:
 
 
 ; ----------------------------------------------------------------------
-; ===== main: presentacion, demostracion y records en bucle; eleccion de nivel y ronda; la partida =====
+; ===== main: presentacion, demostracion y records en bucle; eleccion de ronda y fase; la partida =====
 ; ----------------------------------------------------------------------
-main:		; El programa en C: presentacion -> demostracion -> records hasta que se pulsa algo; luego elegir nivel y ronda y jugar ronda tras ronda (25 lineas cada una) con 3 vidas
+main:		; El programa en C: presentacion -> demostracion -> records hasta que se pulsa algo; luego elegir ronda y fase y jugar fase tras fase (25 lineas cada una) con 3 vidas
 	ld hl,00001h		;bd3c   ; ensenar la siguiente: si
 	ld (0d2aah),hl		;bd3f   ; 0xD2AA ensenar la siguiente
-	ld hl,00000h		;bd42   ; nivel 0
-	ld (0d29ch),hl		;bd45   ; 0xD29C nivel (0-5)
+	ld hl,00000h		;bd42   ; ronda 0
+	ld (0d29ch),hl		;bd45   ; 0xD29C ronda (ROUND en pantalla, 0-5)
 	ld hl,00001h		;bd48   ; primera vez
 	ld (0d286h),hl		;bd4b   ; 0xD286 primera vez
 	call vacia_d3fc		;bd4e   ; (una funcion vacia)
 L_BD51:
 	ld hl,00000h		;bd51   ; estado 0: la presentacion
-	ld (0d2ach),hl		;bd54   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de ronda)
-	ld hl,(0d29ch)		;bd57   ; el guion de demostracion: el del nivel (0 o 1)
+	ld (0d2ach),hl		;bd54   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de fase)
+	ld hl,(0d29ch)		;bd57   ; el guion de demostracion: el de la ronda (0 o 1)
 	ld de,00002h		;bd5a
 	call c_cmp		;bd5d   ; c_cmp: Compara HL con DE con signo
 	jp nc,L_BD6A		;bd60
-	ld hl,(0d29ch)		;bd63   ; 0xD29C nivel (0-5)
+	ld hl,(0d29ch)		;bd63   ; 0xD29C ronda (ROUND en pantalla, 0-5)
 	ex de,hl			;bd66
 	jp L_BD71		;bd67
 L_BD6A:
@@ -6794,15 +6794,15 @@ L_BD6A:
 	call rand		;bd6d   ; rand: rand(HL) del juego
 	ex de,hl			;bd70
 L_BD71:
-	ld hl,(0d2ach)		;bd71   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de ronda)
+	ld hl,(0d2ach)		;bd71   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de fase)
 	ld a,l			;bd74   ; HL = 0?
 	or h			;bd75
 	jp nz,L_BDB7		;bd76
 	push de			;bd79
 	call presentacion		;bd7a   ; la presentacion (D3FD): 1 si se pulsa algo
-	ld (0d2ach),hl		;bd7d   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de ronda)
+	ld (0d2ach),hl		;bd7d   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de fase)
 	pop de			;bd80
-	ld hl,(0d2ach)		;bd81   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de ronda)
+	ld hl,(0d2ach)		;bd81   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de fase)
 	ld a,l			;bd84   ; HL = 0?
 	or h			;bd85
 	jp nz,L_BD71		;bd86
@@ -6813,9 +6813,9 @@ L_BD71:
 	ld de,0b94ah		;bd91
 	add hl,de			;bd94
 	call demostracion		;bd95   ; la demostracion (CE5A): 1 si se pulsa algo
-	ld (0d2ach),hl		;bd98   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de ronda)
+	ld (0d2ach),hl		;bd98   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de fase)
 	pop de			;bd9b
-	ld hl,(0d2ach)		;bd9c   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de ronda)
+	ld hl,(0d2ach)		;bd9c   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de fase)
 	ld a,l			;bd9f   ; HL = 0?
 	or h			;bda0
 	jp nz,L_BD71		;bda1
@@ -6827,34 +6827,34 @@ L_BD71:
 	ex de,hl			;bdb3
 	jp L_BD71		;bdb4
 L_BDB7:
-	call eleccion		;bdb7   ; la pantalla de eleccion: nivel * 10 + ronda
+	call eleccion		;bdb7   ; la pantalla de eleccion: ronda * 10 + fase
 	ld (0d2a2h),hl		;bdba   ; 0xD2A2 lo elegido
-	ld de,0000ah		;bdbd   ; nivel = lo elegido / 10
+	ld de,0000ah		;bdbd   ; ronda = lo elegido / 10
 	call c_div		;bdc0   ; c_div: Division con signo
-	ld (0d29ch),hl		;bdc3   ; 0xD29C nivel (0-5)
+	ld (0d29ch),hl		;bdc3   ; 0xD29C ronda (ROUND en pantalla, 0-5)
 	ld hl,(0d2a2h)		;bdc6   ; 0xD2A2 lo elegido
-	ld de,0000ah		;bdc9   ; ronda = lo elegido % 10
+	ld de,0000ah		;bdc9   ; fase = lo elegido % 10
 	call c_div		;bdcc   ; c_div: Division con signo
 	ex de,hl			;bdcf
-	ld (0d2a0h),hl		;bdd0   ; 0xD2A0 ronda (0-9)
+	ld (0d2a0h),hl		;bdd0   ; 0xD2A0 fase (STAGE en pantalla, 0-9)
 	ld hl,00003h		;bdd3   ; 3 vidas
 	ld (0d280h),hl		;bdd6   ; 0xD280 vidas
-	ld hl,00001h		;bdd9   ; ronda nueva
-	ld (0d2a4h),hl		;bddc   ; 0xD2A4 ronda nueva
+	ld hl,00001h		;bdd9   ; fase nueva
+	ld (0d2a4h),hl		;bddc   ; 0xD2A4 fase nueva
 L_BDDF:
-	ld hl,(0d29ch)		;bddf   ; el guion que se graba: el del nivel 0 o el del 1 (los 1-5 comparten)
+	ld hl,(0d29ch)		;bddf   ; el guion que se graba: el de la ronda 0 o el del 1 (los 1-5 comparten)
 	ld de,00002h		;bde2
 	call c_cmp		;bde5   ; c_cmp: Compara HL con DE con signo
 	jp c,L_BDF1		;bde8
 	ld hl,00001h		;bdeb
 	jp L_BDF4		;bdee
 L_BDF1:
-	ld hl,(0d29ch)		;bdf1   ; 0xD29C nivel (0-5)
+	ld hl,(0d29ch)		;bdf1   ; 0xD29C ronda (ROUND en pantalla, 0-5)
 L_BDF4:
 	ld (0d284h),hl		;bdf4   ; 0xD284 guion de demostracion (0 o 1)
 	ld hl,00001h		;bdf7   ; estado 1: jugando
-	ld (0d2ach),hl		;bdfa   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de ronda)
-	ld hl,(0d29ch)		;bdfd   ; filas de basura de la ronda: B7A6[nivel]
+	ld (0d2ach),hl		;bdfa   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de fase)
+	ld hl,(0d29ch)		;bdfd   ; filas de basura de la fase: B7A6[ronda]
 	add hl,hl			;be00
 	ld de,0b7a6h		;be01
 	add hl,de			;be04
@@ -6863,7 +6863,7 @@ L_BDF4:
 	ld h,(hl)			;be07
 	ld l,a			;be08
 	ld (0d29eh),hl		;be09   ; 0xD29E filas de basura (B7A6)
-	ld hl,(0d2a0h)		;be0c   ; espera por fila: B7BA[ronda]
+	ld hl,(0d2a0h)		;be0c   ; espera por fila: B7BA[fase]
 	add hl,hl			;be0f
 	ld de,0b7bah		;be10
 	add hl,de			;be13
@@ -6872,7 +6872,7 @@ L_BDF4:
 	ld h,(hl)			;be16
 	ld l,a			;be17
 	ld (0d29ah),hl		;be18   ; 0xD29A espera por fila (B7BA)
-	ld hl,(0d2a0h)		;be1b   ; lineas a hacer: B7CE[ronda] (25 siempre)
+	ld hl,(0d2a0h)		;be1b   ; lineas a hacer: B7CE[fase] (25 siempre)
 	add hl,hl			;be1e
 	ld de,0b7ceh		;be1f
 	add hl,de			;be22
@@ -6880,7 +6880,7 @@ L_BDF4:
 	inc hl			;be24
 	ld h,(hl)			;be25
 	ld l,a			;be26
-	ld (0d296h),hl		;be27   ; 0xD296 lineas de la ronda (25)
+	ld (0d296h),hl		;be27   ; 0xD296 lineas de la fase (25)
 	ld hl,00000h		;be2a
 	ld (0d298h),hl		;be2d   ; 0xD298 lineas hechas
 	ld hl,00000h		;be30
@@ -6912,30 +6912,30 @@ L_BE5B:
 	ld hl,00004h		;be64   ; con un giro al azar: rand(4)
 	call rand		;be67   ; rand: rand(HL) del juego
 	ld (0d28ch),hl		;be6a   ; 0xD28C giro de la siguiente
-	ld hl,(0d2a0h)		;be6d   ; 0xD2A0 ronda (0-9)
-	call pantalla_partida		;be70   ; la pantalla de la partida y la ronda
-	ld hl,(0d296h)		;be73   ; 0xD296 lineas de la ronda (25)
+	ld hl,(0d2a0h)		;be6d   ; 0xD2A0 fase (STAGE en pantalla, 0-9)
+	call pantalla_partida		;be70   ; la pantalla de la partida y la fase
+	ld hl,(0d296h)		;be73   ; 0xD296 lineas de la fase (25)
 	ex de,hl			;be76
 	ld hl,(0d298h)		;be77   ; 0xD298 lineas hechas
 	call marcador_lineas		;be7a   ; lineas que faltan
-	ld hl,(0d2a0h)		;be7d   ; 0xD2A0 ronda (0-9)
+	ld hl,(0d2a0h)		;be7d   ; 0xD2A0 fase (STAGE en pantalla, 0-9)
 	ex de,hl			;be80
-	ld hl,(0d29ch)		;be81   ; 0xD29C nivel (0-5)
-	call marcador_nivel		;be84   ; nivel y ronda
+	ld hl,(0d29ch)		;be81   ; 0xD29C ronda (ROUND en pantalla, 0-5)
+	call marcador_ronda		;be84   ; ronda y fase
 	ld hl,(0d280h)		;be87   ; 0xD280 vidas
 	call marcador_vidas		;be8a   ; vidas
-	ld hl,(0d2a4h)		;be8d   ; 0xD2A4 ronda nueva
+	ld hl,(0d2a4h)		;be8d   ; 0xD2A4 fase nueva
 	ex de,hl			;be90
 	ld hl,(0d29eh)		;be91   ; 0xD29E filas de basura (B7A6)
-	call pozo_nuevo		;be94   ; el pozo vacio y, si la ronda es nueva, las filas de basura
+	call pozo_nuevo		;be94   ; el pozo vacio y, si la fase es nueva, las filas de basura
 	ld bc,0d0c0h		;be97
 	ld de,00017h		;be9a
 	ld hl,00004h		;be9d
 	call repinta		;bea0   ; el marco del pozo
-	ld hl,(0d2a0h)		;bea3   ; 0xD2A0 ronda (0-9)
+	ld hl,(0d2a0h)		;bea3   ; 0xD2A0 fase (STAGE en pantalla, 0-9)
 	ex de,hl			;bea6
-	ld hl,(0d29ch)		;bea7   ; 0xD29C nivel (0-5)
-	call guion_empieza		;beaa   ; empieza a grabar el guion: nivel, ronda y basura
+	ld hl,(0d29ch)		;bea7   ; 0xD29C ronda (ROUND en pantalla, 0-5)
+	call guion_empieza		;beaa   ; empieza a grabar el guion: ronda, fase y basura
 L_BEAD:
 	ld hl,(0d28ch)		;bead   ; pieza nueva: la siguiente pasa a ser la de ahora
 	ld c,l			;beb0   ; BC = HL
@@ -6948,7 +6948,7 @@ L_BEAD:
 	ld (0d28eh),hl		;bebf   ; 0xD28E pieza
 	ld hl,(0d28ch)		;bec2   ; 0xD28C giro de la siguiente
 	ld (0d290h),hl		;bec5   ; 0xD290 giro
-	ld hl,(0d29ch)		;bec8   ; 0xD29C nivel (0-5)
+	ld hl,(0d29ch)		;bec8   ; 0xD29C ronda (ROUND en pantalla, 0-5)
 	push hl			;becb
 	ld bc,0000ah		;becc   ; el numero de la pieza (y su giro) al guion
 	ld de,0d2aeh		;becf
@@ -6956,7 +6956,7 @@ L_BEAD:
 	call itoa		;bed5   ; itoa: Escribe el numero HL en la cadena DE (en base BC, con D328) y la devuelve
 	pop de			;bed8   ; quita de la pila el argumento que se le paso
 	ld bc,00002h		;bed9
-	call guion_anade		;bedc   ; guion_anade: Anade el texto HL al guion de demostracion del nivel DE (0 o 1
+	call guion_anade		;bedc   ; guion_anade: Anade el texto HL al guion de demostracion de la ronda DE (0 o 1
 	ld a,l			;bedf   ; HL = 0?
 	or h			;bee0
 	jp z,L_BF05		;bee1
@@ -6975,10 +6975,10 @@ L_BEAD:
 	jp L_BF12		;bf02
 L_BF05:
 	ld bc,00001h		;bf05
-	ld hl,(0d29ch)		;bf08   ; 0xD29C nivel (0-5)
+	ld hl,(0d29ch)		;bf08   ; 0xD29C ronda (ROUND en pantalla, 0-5)
 	ex de,hl			;bf0b
 	ld hl,0c408h		;bf0c
-	call guion_anade		;bf0f   ; guion_anade: Anade el texto HL al guion de demostracion del nivel DE (0 o 1
+	call guion_anade		;bf0f   ; guion_anade: Anade el texto HL al guion de demostracion de la ronda DE (0 o 1
 L_BF12:
 	ld hl,00003h		;bf12   ; X = 3, Y = 4: arriba en el centro
 	ld (0d294h),hl		;bf15   ; 0xD294 X de la pieza
@@ -7036,7 +7036,7 @@ L_BF12:
 	ld hl,00001h		;bf79
 	jp L_BF82		;bf7c
 L_BF7F:
-	ld hl,00000h		;bf7f   ; no cabe: la pieza posada en la salida = fin de la ronda
+	ld hl,00000h		;bf7f   ; no cabe: la pieza posada en la salida = fin de la fase
 L_BF82:
 	ld (0d2a8h),hl		;bf82   ; 0xD2A8 pieza posada
 	ld a,l			;bf85   ; HL = 0?
@@ -7130,7 +7130,7 @@ L_BF82:
 	ld hl,0000ah		;c027
 	call espera		;c02a   ; espera: Espera ocupada
 	ld hl,00002h		;c02d   ; estado 2
-	ld (0d2ach),hl		;c030   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de ronda)
+	ld (0d2ach),hl		;c030   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de fase)
 	jp L_C045		;c033
 L_C036:
 	ld hl,(0d28ch)		;c036   ; ensena (o no) la siguiente
@@ -7208,7 +7208,7 @@ L_C0C0:
 	ld a,l			;c0c3   ; HL = 0?
 	or h			;c0c4
 	jp nz,L_C06A		;c0c5
-	ld hl,(0d29ch)		;c0c8   ; 0xD29C nivel (0-5)
+	ld hl,(0d29ch)		;c0c8   ; 0xD29C ronda (ROUND en pantalla, 0-5)
 	push hl			;c0cb
 	ld hl,(0d292h)		;c0cc   ; 0xD292 Y de la pieza
 	push hl			;c0cf
@@ -7232,7 +7232,7 @@ L_C0F3:
 	ld a,l			;c0f6   ; HL = 0?
 	or h			;c0f7
 	jp nz,L_C06A		;c0f8
-	ld hl,(0d29ch)		;c0fb   ; 0xD29C nivel (0-5)
+	ld hl,(0d29ch)		;c0fb   ; 0xD29C ronda (ROUND en pantalla, 0-5)
 	push hl			;c0fe
 	ld hl,0ffffh		;c0ff   ; 0xFFFF variable de pagina0_pon
 	push hl			;c102
@@ -7259,7 +7259,7 @@ L_C12B:
 	ld a,l			;c12e   ; HL = 0?
 	or h			;c12f
 	jp nz,L_C06A		;c130
-	ld hl,(0d29ch)		;c133   ; 0xD29C nivel (0-5)
+	ld hl,(0d29ch)		;c133   ; 0xD29C ronda (ROUND en pantalla, 0-5)
 	push hl			;c136
 	ld hl,00001h		;c137
 	push hl			;c13a
@@ -7300,10 +7300,10 @@ L_C163:
 	add hl,de			;c182
 	ld (0d288h),hl		;c183   ; 0xD288 filas de caida libre (puntos de D)
 	ld bc,00001h		;c186   ; "D" al guion
-	ld hl,(0d29ch)		;c189   ; 0xD29C nivel (0-5)
+	ld hl,(0d29ch)		;c189   ; 0xD29C ronda (ROUND en pantalla, 0-5)
 	ex de,hl			;c18c
 	ld hl,0c406h		;c18d
-	call guion_anade		;c190   ; guion_anade: Anade el texto HL al guion de demostracion del nivel DE (0 o 1
+	call guion_anade		;c190   ; guion_anade: Anade el texto HL al guion de demostracion de la ronda DE (0 o 1
 	ld hl,00001h		;c193   ; posada
 	ld (0d2a8h),hl		;c196   ; 0xD2A8 pieza posada
 L_C199:
@@ -7362,7 +7362,7 @@ L_C1FC:
 	ld a,l			;c1ff   ; HL = 0?
 	or h			;c200
 	jp nz,L_C045		;c201
-	ld hl,(0d29ch)		;c204   ; 0xD29C nivel (0-5)
+	ld hl,(0d29ch)		;c204   ; 0xD29C ronda (ROUND en pantalla, 0-5)
 	push hl			;c207
 	ld hl,(0d292h)		;c208   ; 0xD292 Y de la pieza
 	push hl			;c20b
@@ -7409,25 +7409,25 @@ L_C22F:
 	ld (0d298h),hl		;c251   ; 0xD298 lineas hechas
 	call marcador_lineas		;c254   ; marcador_lineas: Pinta las lineas que faltan (DE - HL
 L_C257:
-	ld hl,(0d292h)		;c257   ; posada con Y < 4 (en la salida): fin de la ronda
+	ld hl,(0d292h)		;c257   ; posada con Y < 4 (en la salida): fin de la fase
 	ld de,00004h		;c25a
 	call c_cmp		;c25d   ; c_cmp: Compara HL con DE con signo
 	jp nc,L_C269		;c260
 	ld hl,00002h		;c263
-	ld (0d2ach),hl		;c266   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de ronda)
+	ld (0d2ach),hl		;c266   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de fase)
 L_C269:
 	ld hl,(0d296h)		;c269   ; si quedan lineas y no es el fin, otra pieza
 	ex de,hl			;c26c
 	ld hl,(0d298h)		;c26d   ; 0xD298 lineas hechas
 	call c_cmp		;c270   ; c_cmp: Compara HL con DE con signo
 	jp nc,L_C280		;c273
-	ld hl,(0d2ach)		;c276   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de ronda)
+	ld hl,(0d2ach)		;c276   ; 0xD2AC estado (0 presentacion, 1 jugar, 2 fin de fase)
 	ld a,l			;c279   ; HL = 2?
 	sub 002h		;c27a
 	or h			;c27c
 	jp nz,L_BEAD		;c27d
 L_C280:
-	ld hl,(0d28ch)		;c280   ; fin de la ronda: la siguiente, borrada
+	ld hl,(0d28ch)		;c280   ; fin de la fase: la siguiente, borrada
 	ld c,l			;c283   ; BC = HL
 	ld b,h			;c284
 	ld hl,(0d28ah)		;c285   ; 0xD28A pieza siguiente
@@ -7436,16 +7436,16 @@ L_C280:
 	call pinta_siguiente		;c28c   ; pinta_siguiente: Pinta (o borra, HL = 0) la pieza siguiente DE con el giro BC en su recuadro (99C
 	call pozo_guarda		;c28f   ; borra el pozo
 	ld bc,00001h		;c292   ; "X": fin del guion
-	ld hl,(0d29ch)		;c295   ; 0xD29C nivel (0-5)
+	ld hl,(0d29ch)		;c295   ; 0xD29C ronda (ROUND en pantalla, 0-5)
 	ex de,hl			;c298
 	ld hl,0c408h		;c299
-	call guion_anade		;c29c   ; guion_anade: Anade el texto HL al guion de demostracion del nivel DE (0 o 1
-	ld hl,(0d296h)		;c29f   ; ronda superada (lineas hechas >= 25)?
+	call guion_anade		;c29c   ; guion_anade: Anade el texto HL al guion de demostracion de la ronda DE (0 o 1
+	ld hl,(0d296h)		;c29f   ; fase superada (lineas hechas >= 25)?
 	ex de,hl			;c2a2
 	ld hl,(0d298h)		;c2a3   ; 0xD298 lineas hechas
 	call c_cmp		;c2a6   ; c_cmp: Compara HL con DE con signo
 	jp c,L_C363		;c2a9
-	ld hl,(0d288h)		;c2ac   ; si: el resumen de la ronda (A0BB) con las cuentas de jugadas
+	ld hl,(0d288h)		;c2ac   ; si: el resumen de la fase (A0BB) con las cuentas de jugadas
 	push hl			;c2af
 	ld hl,(0d27eh)		;c2b0   ; 0xD27E jugadas de 4 lineas (tetris)
 	push hl			;c2b3
@@ -7455,73 +7455,73 @@ L_C280:
 	ld hl,(0d27ah)		;c2b9   ; 0xD27A jugadas de 2 lineas
 	ex de,hl			;c2bc
 	ld hl,(0d278h)		;c2bd   ; 0xD278 jugadas de 1 linea
-	call resumen_ronda		;c2c0   ; resumen_ronda: El resumen de la ronda en una ventana
+	call resumen_ronda		;c2c0   ; resumen_ronda: El resumen de la fase en una ventana
 	pop bc			;c2c3   ; quita de la pila el argumento que se le paso
 	pop bc			;c2c4
-	ld hl,(0d2a0h)		;c2c5   ; ronda + 1
+	ld hl,(0d2a0h)		;c2c5   ; fase + 1
 	inc hl			;c2c8
-	ld (0d2a0h),hl		;c2c9   ; 0xD2A0 ronda (0-9)
+	ld (0d2a0h),hl		;c2c9   ; 0xD2A0 fase (STAGE en pantalla, 0-9)
 	ex de,hl			;c2cc
 	ld hl,00009h		;c2cd
-	call c_cmp		;c2d0   ; pasada la 9: el final del nivel (9689), ronda 0 y nivel + 1 (hasta el 5)
+	call c_cmp		;c2d0   ; pasada la 9: el final de la ronda (9689), fase 0 y ronda + 1 (hasta la 5)
 	jp nc,L_C300		;c2d3
-	ld hl,(0d29ch)		;c2d6   ; 0xD29C nivel (0-5)
-	call final_nivel		;c2d9   ; final_nivel: El final de un nivel (tras la ronda 9)
+	ld hl,(0d29ch)		;c2d6   ; 0xD29C ronda (ROUND en pantalla, 0-5)
+	call final_ronda		;c2d9
 	ld hl,00000h		;c2dc
-	ld (0d2a0h),hl		;c2df   ; 0xD2A0 ronda (0-9)
-	ld hl,(0d29ch)		;c2e2   ; 0xD29C nivel (0-5)
+	ld (0d2a0h),hl		;c2df   ; 0xD2A0 fase (STAGE en pantalla, 0-9)
+	ld hl,(0d29ch)		;c2e2   ; 0xD29C ronda (ROUND en pantalla, 0-5)
 	inc hl			;c2e5
-	ld (0d29ch),hl		;c2e6   ; 0xD29C nivel (0-5)
+	ld (0d29ch),hl		;c2e6   ; 0xD29C ronda (ROUND en pantalla, 0-5)
 	ld a,l			;c2e9   ; HL = 6?
 	sub 006h		;c2ea
 	or h			;c2ec
 	jp nz,L_C2F7		;c2ed
-	ld hl,(0d29ch)		;c2f0   ; 0xD29C nivel (0-5)
+	ld hl,(0d29ch)		;c2f0   ; 0xD29C ronda (ROUND en pantalla, 0-5)
 	dec hl			;c2f3
-	ld (0d29ch),hl		;c2f4   ; 0xD29C nivel (0-5)
+	ld (0d29ch),hl		;c2f4   ; 0xD29C ronda (ROUND en pantalla, 0-5)
 L_C2F7:
 	ld hl,00001h		;c2f7
-	ld (0d2a4h),hl		;c2fa   ; 0xD2A4 ronda nueva
+	ld (0d2a4h),hl		;c2fa   ; 0xD2A4 fase nueva
 	jp L_C3DE		;c2fd
 L_C300:
-	ld hl,(0d2a0h)		;c300   ; si no, la ronda parpadea en el marcador y sigue
+	ld hl,(0d2a0h)		;c300   ; si no, la fase parpadea en el marcador y sigue
 	ex de,hl			;c303
-	ld hl,(0d29ch)		;c304   ; 0xD29C nivel (0-5)
-	call marcador_nivel		;c307   ; marcador_nivel: Pinta el nivel (HL) y la ronda (DE)
+	ld hl,(0d29ch)		;c304   ; 0xD29C ronda (ROUND en pantalla, 0-5)
+	call marcador_ronda		;c307
 	ld hl,0000ah		;c30a
 	call espera		;c30d   ; espera: Espera ocupada
-	ld hl,(0d2a0h)		;c310   ; 0xD2A0 ronda (0-9)
+	ld hl,(0d2a0h)		;c310   ; 0xD2A0 fase (STAGE en pantalla, 0-9)
 	dec hl			;c313
-	ld (0d2a0h),hl		;c314   ; 0xD2A0 ronda (0-9)
+	ld (0d2a0h),hl		;c314   ; 0xD2A0 fase (STAGE en pantalla, 0-9)
 	ex de,hl			;c317
-	ld hl,(0d29ch)		;c318   ; 0xD29C nivel (0-5)
-	call marcador_nivel		;c31b   ; marcador_nivel: Pinta el nivel (HL) y la ronda (DE)
+	ld hl,(0d29ch)		;c318   ; 0xD29C ronda (ROUND en pantalla, 0-5)
+	call marcador_ronda		;c31b
 	ld hl,0000ah		;c31e
 	call espera		;c321   ; espera: Espera ocupada
-	ld hl,(0d2a0h)		;c324   ; 0xD2A0 ronda (0-9)
+	ld hl,(0d2a0h)		;c324   ; 0xD2A0 fase (STAGE en pantalla, 0-9)
 	inc hl			;c327
-	ld (0d2a0h),hl		;c328   ; 0xD2A0 ronda (0-9)
+	ld (0d2a0h),hl		;c328   ; 0xD2A0 fase (STAGE en pantalla, 0-9)
 	ex de,hl			;c32b
-	ld hl,(0d29ch)		;c32c   ; 0xD29C nivel (0-5)
-	call marcador_nivel		;c32f   ; marcador_nivel: Pinta el nivel (HL) y la ronda (DE)
+	ld hl,(0d29ch)		;c32c   ; 0xD29C ronda (ROUND en pantalla, 0-5)
+	call marcador_ronda		;c32f
 	ld hl,0000ah		;c332
 	call espera		;c335   ; espera: Espera ocupada
-	ld hl,(0d2a0h)		;c338   ; 0xD2A0 ronda (0-9)
+	ld hl,(0d2a0h)		;c338   ; 0xD2A0 fase (STAGE en pantalla, 0-9)
 	dec hl			;c33b
-	ld (0d2a0h),hl		;c33c   ; 0xD2A0 ronda (0-9)
+	ld (0d2a0h),hl		;c33c   ; 0xD2A0 fase (STAGE en pantalla, 0-9)
 	ex de,hl			;c33f
-	ld hl,(0d29ch)		;c340   ; 0xD29C nivel (0-5)
-	call marcador_nivel		;c343   ; marcador_nivel: Pinta el nivel (HL) y la ronda (DE)
+	ld hl,(0d29ch)		;c340   ; 0xD29C ronda (ROUND en pantalla, 0-5)
+	call marcador_ronda		;c343
 	ld hl,0000ah		;c346
 	call espera		;c349   ; espera: Espera ocupada
-	ld hl,(0d2a0h)		;c34c   ; 0xD2A0 ronda (0-9)
+	ld hl,(0d2a0h)		;c34c   ; 0xD2A0 fase (STAGE en pantalla, 0-9)
 	inc hl			;c34f
-	ld (0d2a0h),hl		;c350   ; 0xD2A0 ronda (0-9)
+	ld (0d2a0h),hl		;c350   ; 0xD2A0 fase (STAGE en pantalla, 0-9)
 	ex de,hl			;c353
-	ld hl,(0d29ch)		;c354   ; 0xD29C nivel (0-5)
-	call marcador_nivel		;c357   ; marcador_nivel: Pinta el nivel (HL) y la ronda (DE)
+	ld hl,(0d29ch)		;c354   ; 0xD29C ronda (ROUND en pantalla, 0-5)
+	call marcador_ronda		;c357
 	ld hl,00000h		;c35a
-	ld (0d2a4h),hl		;c35d   ; 0xD2A4 ronda nueva
+	ld (0d2a4h),hl		;c35d   ; 0xD2A4 fase nueva
 	jp L_C3DE		;c360
 L_C363:
 	ld hl,00002h		;c363   ; no superada: una vida menos, parpadeando
@@ -7568,24 +7568,24 @@ L_C363:
 	ld hl,(0d27ah)		;c3cc   ; 0xD27A jugadas de 2 lineas
 	ex de,hl			;c3cf
 	ld hl,(0d278h)		;c3d0   ; 0xD278 jugadas de 1 linea
-	call resumen_ronda		;c3d3   ; resumen_ronda: El resumen de la ronda en una ventana
+	call resumen_ronda		;c3d3   ; resumen_ronda: El resumen de la fase en una ventana
 	pop bc			;c3d6   ; quita de la pila el argumento que se le paso
 	pop bc			;c3d7
 	ld hl,00001h		;c3d8
-	ld (0d2a4h),hl		;c3db   ; 0xD2A4 ronda nueva
+	ld (0d2a4h),hl		;c3db   ; 0xD2A4 fase nueva
 L_C3DE:
 	call tecla_alguna		;c3de   ; espera a que no haya nada pulsado
 	ld a,l			;c3e1   ; HL = 0?
 	or h			;c3e2
 	jp nz,L_C3DE		;c3e3
-	ld hl,(0d280h)		;c3e6   ; quedan vidas: la ronda otra vez
+	ld hl,(0d280h)		;c3e6   ; quedan vidas: la fase otra vez
 	ld a,l			;c3e9   ; HL = 0?
 	or h			;c3ea
 	jp nz,L_BDDF		;c3eb
 	call game_over		;c3ee   ; sin vidas: GAME OVER (942C)
-	ld hl,(0d29ch)		;c3f1   ; 0xD29C nivel (0-5)
+	ld hl,(0d29ch)		;c3f1   ; 0xD29C ronda (ROUND en pantalla, 0-5)
 	ex de,hl			;c3f4
-	ld hl,(0d2a0h)		;c3f5   ; y la tabla de records con el nivel y la ronda (para meter nombre)
+	ld hl,(0d2a0h)		;c3f5   ; y la tabla de records con la ronda y la fase (para meter nombre)
 	call records		;c3f8   ; records: La tabla de records (10)
 L_C3FB:
 	call tecla_alguna		;c3fb   ; espera a que se pulse algo y vuelve a la presentacion
@@ -7728,7 +7728,7 @@ L_C4DC:
 	ld hl,0c4e7h		;c4dc
 L_C4DF:
 	pop de			;c4df
-	call guion_anade		;c4e0   ; guion_anade: Anade el texto HL al guion de demostracion del nivel DE (0 o 1
+	call guion_anade		;c4e0   ; guion_anade: Anade el texto HL al guion de demostracion de la ronda DE (0 o 1
 L_C4E3:
 	ld hl,(0d2b4h)		;c4e3   ; 0xD2B4 X (mover)
 	ret			;c4e6
@@ -7912,7 +7912,7 @@ bajar:		; Baja la pieza una fila si cabe ("+" al guion) y vuelve 0; si no, la fi
 	call c_lee_arg8		;c60e   ; c_lee_arg8: HL = la palabra de la pila 8 bytes por encima (un argumento)
 	ex de,hl			;c611
 	ld hl,0c65ch		;c612
-	call guion_anade		;c615   ; guion_anade: Anade el texto HL al guion de demostracion del nivel DE (0 o 1
+	call guion_anade		;c615   ; guion_anade: Anade el texto HL al guion de demostracion de la ronda DE (0 o 1
 	pop hl			;c618
 	jp L_C64D		;c619
 L_C61C:
@@ -7941,7 +7941,7 @@ L_C61C:
 	call c_lee_arg8		;c642   ; c_lee_arg8: HL = la palabra de la pila 8 bytes por encima (un argumento)
 	ex de,hl			;c645
 	ld hl,0c65ah		;c646
-	call guion_anade		;c649   ; guion_anade: Anade el texto HL al guion de demostracion del nivel DE (0 o 1
+	call guion_anade		;c649   ; guion_anade: Anade el texto HL al guion de demostracion de la ronda DE (0 o 1
 	pop hl			;c64c
 L_C64D:
 	ld a,l			;c64d   ; HL = 0?
@@ -8054,7 +8054,7 @@ L_C682:
 	call c_lee_arg6		;c6fe   ; c_lee_arg6: HL = la palabra de la pila 6 bytes por encima
 	ex de,hl			;c701
 	ld hl,0c70ch		;c702
-	call guion_anade		;c705   ; guion_anade: Anade el texto HL al guion de demostracion del nivel DE (0 o 1
+	call guion_anade		;c705   ; guion_anade: Anade el texto HL al guion de demostracion de la ronda DE (0 o 1
 L_C708:
 	ld hl,(0d2cch)		;c708   ; 0xD2CC giro (girar)
 	ret			;c70b
@@ -8654,18 +8654,18 @@ L_CB27:
 	ex de,hl			;cb27
 	ld hl,(0d2fah)		;cb28   ; 0xD2FA primera fila (repinta)
 	jp pinta_filas		;cb2b   ; pinta_filas: Pinta las filas del pozo de HL a DE desde BC
-guion_empieza:		; Empieza a grabar el guion de demostracion del nivel HL (el 0 o el 1): nivel y ronda en cifras, las filas de basura casilla a casilla y "N"
-	ld (0d304h),hl		;cb2e   ; 0xD304 nivel (guion_empieza)
+guion_empieza:		; Empieza a grabar el guion de demostracion de la ronda HL (el 0 o el 1): ronda y fase en cifras, las filas de basura casilla a casilla y "N"
+	ld (0d304h),hl		;cb2e   ; 0xD304 ronda (guion_empieza)
 	ex de,hl			;cb31
-	ld (0d302h),hl		;cb32   ; 0xD302 ronda (guion_empieza)
-	ld hl,(0d304h)		;cb35   ; 0xD304 nivel (guion_empieza)
+	ld (0d302h),hl		;cb32   ; 0xD302 fase (guion_empieza)
+	ld hl,(0d304h)		;cb35   ; 0xD304 ronda (guion_empieza)
 	ld de,00002h		;cb38
 	call c_cmp		;cb3b   ; c_cmp: Compara HL con DE con signo
 	jp c,L_CB47		;cb3e
 	ld bc,00001h		;cb41
 	jp L_CB4C		;cb44
 L_CB47:
-	ld hl,(0d304h)		;cb47   ; 0xD304 nivel (guion_empieza)
+	ld hl,(0d304h)		;cb47   ; 0xD304 ronda (guion_empieza)
 	ld c,l			;cb4a   ; BC = HL
 	ld b,h			;cb4b
 L_CB4C:
@@ -8676,8 +8676,8 @@ L_CB4C:
 	call c_mul		;cb52   ; c_mul: Multiplicacion
 	ld de,0b94ah		;cb55
 	add hl,de			;cb58
-	ex de,hl			;cb59   ; la cifra del nivel
-	ld hl,(0d304h)		;cb5a   ; 0xD304 nivel (guion_empieza)
+	ex de,hl			;cb59   ; la cifra de la ronda
+	ld hl,(0d304h)		;cb5a   ; 0xD304 ronda (guion_empieza)
 	ld a,l			;cb5d
 	add a,030h		;cb5e
 	ld (de),a			;cb60
@@ -8690,14 +8690,14 @@ L_CB4C:
 	ld de,0b94ah		;cb6b
 	add hl,de			;cb6e
 	inc hl			;cb6f
-	ex de,hl			;cb70   ; la de la ronda
-	ld hl,(0d302h)		;cb71   ; 0xD302 ronda (guion_empieza)
+	ex de,hl			;cb70   ; la de la fase
+	ld hl,(0d302h)		;cb71   ; 0xD302 fase (guion_empieza)
 	ld a,l			;cb74
 	add a,030h		;cb75
 	ld (de),a			;cb77
 	ld hl,00002h		;cb78
 	ld (0d2fch),hl		;cb7b   ; 0xD2FC largo del guion
-	ld hl,(0d304h)		;cb7e   ; desde la primera fila de basura (0x17 - B7A6[nivel])
+	ld hl,(0d304h)		;cb7e   ; desde la primera fila de basura (0x17 - B7A6[ronda])
 	add hl,hl			;cb81
 	ld de,0b7a6h		;cb82
 	add hl,de			;cb85
@@ -8777,10 +8777,10 @@ L_CBFA:
 	add hl,de			;cc0a
 	ld (hl),000h		;cc0b
 	ld bc,00001h		;cc0d   ; y "N"
-	ld hl,(0d304h)		;cc10   ; 0xD304 nivel (guion_empieza)
+	ld hl,(0d304h)		;cc10   ; 0xD304 ronda (guion_empieza)
 	ex de,hl			;cc13
 	ld hl,0cc1ah		;cc14
-	jp guion_anade		;cc17   ; guion_anade: Anade el texto HL al guion de demostracion del nivel DE (0 o 1
+	jp guion_anade		;cc17   ; guion_anade: Anade el texto HL al guion de demostracion de la ronda DE (0 o 1
 
 ; ----------------------------------------------------------------------
 ; DATOS guion_n: "N": fin de la cabecera del guion
@@ -8793,19 +8793,19 @@ DATA_guion_n:
 ; ======================================================================
 
 
-guion_anade:		; Anade el texto HL al guion de demostracion del nivel DE (0 o 1; -1 ninguno) si cabe (500 bytes cada guion). Asi la demostracion pasa a ser la ultima partida jugada
+guion_anade:		; Anade el texto HL al guion de demostracion de la ronda DE (0 o 1; -1 ninguno) si cabe (500 bytes cada guion). Asi la demostracion pasa a ser la ultima partida jugada
 	ld (0d30ch),hl		;cc1c   ; 0xD30C texto
 	ex de,hl			;cc1f
-	ld (0d30ah),hl		;cc20   ; 0xD30A nivel del guion
+	ld (0d30ah),hl		;cc20   ; 0xD30A ronda del guion
 	ld l,c			;cc23   ; HL = BC
 	ld h,b			;cc24
 	ld (0d308h),hl		;cc25   ; 0xD308 largo del texto
-	ld hl,(0d30ah)		;cc28   ; 0xD30A nivel del guion
+	ld hl,(0d30ah)		;cc28   ; 0xD30A ronda del guion
 	ld a,l			;cc2b
 	and h			;cc2c
 	inc a			;cc2d
 	jp z,L_CC4F		;cc2e
-	ld hl,(0d30ah)		;cc31   ; 0xD30A nivel del guion
+	ld hl,(0d30ah)		;cc31   ; 0xD30A ronda del guion
 	ld de,00002h		;cc34
 	call c_cmp		;cc37   ; c_cmp: Compara HL con DE con signo
 	jp c,L_CC46		;cc3a
@@ -8813,7 +8813,7 @@ guion_anade:		; Anade el texto HL al guion de demostracion del nivel DE (0 o 1; 
 	ld (0d306h),hl		;cc40   ; 0xD306 guion (0 o 1)
 	jp L_CC55		;cc43
 L_CC46:
-	ld hl,(0d30ah)		;cc46   ; 0xD30A nivel del guion
+	ld hl,(0d30ah)		;cc46   ; 0xD30A ronda del guion
 	ld (0d306h),hl		;cc49   ; 0xD306 guion (0 o 1)
 	jp L_CC55		;cc4c
 L_CC4F:
@@ -8857,7 +8857,7 @@ L_CC55:
 L_CC9B:
 	ld hl,00000h		;cc9b
 	ret			;cc9e
-pozo_nuevo:		; El pozo de la ronda: si es nueva (DE = 1), HL filas de basura abajo, cada una con 3 a 7 casillas al azar de color al azar; si no (una ronda superada), el pozo que quedo al acabar la anterior (copia en D188)
+pozo_nuevo:		; El pozo de la fase: si es nueva (DE = 1), HL filas de basura abajo, cada una con 3 a 7 casillas al azar de color al azar; si no (una fase superada), el pozo que quedo al acabar la anterior (copia en D188)
 	ld (0d31ah),hl		;cc9f   ; 0xD31A filas de basura
 	push de			;cca2
 	ld de,00018h		;cca3
@@ -8951,7 +8951,7 @@ L_CD48:
 	ld a,e			;cd49
 	or d			;cd4a
 	ret nz			;cd4b
-	ld hl,00000h		;cd4c   ; ronda seguida: busca la primera fila no vacia de la copia
+	ld hl,00000h		;cd4c   ; fase seguida: busca la primera fila no vacia de la copia
 	ld (0d310h),hl		;cd4f   ; 0xD310 casilla (pozo_nuevo)
 	ld hl,00004h		;cd52
 	ld (0d312h),hl		;cd55   ; 0xD312 fila (pozo_nuevo)
@@ -9055,7 +9055,7 @@ L_CE01:
 	inc hl			;ce05
 	ld (0d312h),hl		;ce06   ; 0xD312 fila (pozo_nuevo)
 	jp L_CDAE		;ce09
-pozo_guarda:		; Copia el pozo (filas 4 a 0x17) en D188: lo que se repone al empezar la ronda siguiente
+pozo_guarda:		; Copia el pozo (filas 4 a 0x17) en D188: lo que se repone al empezar la fase siguiente
 	ld bc,00004h		;ce0c
 L_CE0F:
 	ld hl,00017h		;ce0f
@@ -9103,7 +9103,7 @@ L_CE1C:
 L_CE56:
 	inc bc			;ce56
 	jp L_CE0F		;ce57
-demostracion:		; Juega el guion HL: nivel, ronda y basura de la cabecera; luego cada letra con las mismas rutinas del juego (T girar, L/R mover, D dejar caer, + bajar, S fijar, cifras pieza nueva, N repintar, X fin). Para y vuelve 1 si se pulsa algo
+demostracion:		; Juega el guion HL: ronda, fase y basura de la cabecera; luego cada letra con las mismas rutinas del juego (T girar, L/R mover, D dejar caer, + bajar, S fijar, cifras pieza nueva, N repintar, X fin). Para y vuelve 1 si se pulsa algo
 	ld (0d326h),hl		;ce5a   ; 0xD326 puntero del guion
 	ld hl,00000h		;ce5d
 	call pantalla_partida		;ce60   ; pantalla_partida: Pone la pantalla de la partida (si no estaba
@@ -9111,8 +9111,8 @@ demostracion:		; Juega el guion HL: nivel, ronda y basura de la cabecera; luego 
 	push bc			;ce66
 	ld de,00001h		;ce67
 	ld hl,00000h		;ce6a
-	call pozo_nuevo		;ce6d   ; pozo_nuevo: El pozo de la ronda
-	ld hl,(0d326h)		;ce70   ; la cifra del nivel
+	call pozo_nuevo		;ce6d   ; pozo_nuevo: El pozo de la fase
+	ld hl,(0d326h)		;ce70   ; la cifra de la ronda
 	ld a,(hl)			;ce73
 	inc hl			;ce74
 	ld (0d326h),hl		;ce75   ; 0xD326 puntero del guion
@@ -9122,7 +9122,7 @@ demostracion:		; Juega el guion HL: nivel, ronda y basura de la cabecera; luego 
 	ld c,l			;ce7d   ; BC = HL
 	ld b,h			;ce7e
 	push bc			;ce7f
-	ld hl,(0d326h)		;ce80   ; la de la ronda
+	ld hl,(0d326h)		;ce80   ; la de la fase
 	ld a,(hl)			;ce83
 	inc hl			;ce84
 	ld (0d326h),hl		;ce85   ; 0xD326 puntero del guion
@@ -9133,7 +9133,7 @@ demostracion:		; Juega el guion HL: nivel, ronda y basura de la cabecera; luego 
 	ld d,h			;ce8e
 	ld l,c			;ce8f   ; HL = BC
 	ld h,b			;ce90
-	call marcador_nivel		;ce91   ; nivel y ronda en pantalla
+	call marcador_ronda		;ce91   ; ronda y fase en pantalla
 	pop hl			;ce94
 	add hl,hl			;ce95
 	ld de,0b7a6h		;ce96
@@ -9438,7 +9438,7 @@ DATA_pozo:
 	defb 000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h	; d178  ................
 
 ; ----------------------------------------------------------------------
-; DATOS pozo_copia: La copia del pozo al acabar una ronda (pozo_guarda), 24
+; DATOS pozo_copia: La copia del pozo al acabar una fase (pozo_guarda), 24
 ;   filas de 10
 ;   0xd188..0xd278  (240 bytes)
 DATA_pozo_copia:
@@ -10215,9 +10215,10 @@ L_D8E0:
 	ret			;d8e6
 
 ; ----------------------------------------------------------------------
-; DATOS paleta_titulo: La paleta de la presentacion (D907) y otra (D8E7)
+; DATOS paletas2: Dos paletas: D8E7 la de la pantalla de eleccion y D907 la de
+;   la presentacion (y de los derechos)
 ;   0xd8e7..0xd927  (64 bytes)
-DATA_paleta_titulo:
+DATA_paletas2:
 	defb 000h,000h,032h,005h,042h,006h,042h,005h,052h,006h,000h,004h,031h,005h,077h,007h	; d8e7  ..2.B.B.R...1.w.
 	defb 041h,005h,022h,005h,021h,005h,000h,005h,052h,005h,070h,000h,007h,007h,047h,007h	; d8f7  A.".!...R.p...G.
 	defb 000h,000h,004h,000h,000h,001h,010h,001h,070h,007h,070h,004h,063h,005h,070h,000h	; d907  ........p.p.c.p.

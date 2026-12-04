@@ -115,14 +115,22 @@ class V9938:
     def _w(self, a, b):
         return self.r[a] | (self.r[b] << 8)
 
+    def ancho(self):
+        """(puntos, bytes) por linea: SCREEN 5 256 / 128; SCREEN 7 (G6, R#0 = xxxx101x) 512 / 256 (Tetris de BPS)."""
+        return (512, 256) if (self.r[0] & 0x0E) == 0x0A else (256, 128)
+
+    def _dir(self, x, y):
+        pts, bts = self.ancho()
+        return ((y & 1023) * bts + ((x & (pts - 1)) >> 1)) & 0x1FFFF
+
     def punto(self, x, y):
-        b = self.vram[((y & 1023) * 128 + ((x & 255) >> 1)) & 0x1FFFF]
+        b = self.vram[self._dir(x, y)]
         return b >> 4 if not x & 1 else b & 15
 
     def pon(self, x, y, c, op=0):
         if op & 8 and c == 0:
             return
-        o = ((y & 1023) * 128 + ((x & 255) >> 1)) & 0x1FFFF
+        o = self._dir(x, y)
         d = self.vram[o] >> 4 if not x & 1 else self.vram[o] & 15
         c = {0: c, 1: d & c, 2: d | c, 3: d ^ c, 4: (~c) & 15}[op & 7]
         if not x & 1:
@@ -170,7 +178,7 @@ class V9938:
                 for i in range(0, nx, 2):
                     self.pon_byte(dx + ix * i, dy + iy * j, self.r[44])
         elif cmd == 0xE:                    # YMMM: de DX al borde
-            fin = 256 if ix > 0 else -1
+            fin = self.ancho()[0] if ix > 0 else -1
             for j in range(ny):
                 for x in range(dx, fin, 2 * ix):
                     self.pon_byte(x, dy + iy * j, self.byte(x, sy + iy * j))
@@ -213,10 +221,10 @@ class V9938:
             raise ParadaZ80("orden del VDP 0x%02X sin hacer" % v)
 
     def byte(self, x, y):
-        return self.vram[((y & 1023) * 128 + ((x & 255) >> 1)) & 0x1FFFF]
+        return self.vram[self._dir(x, y)]
 
     def pon_byte(self, x, y, v):
-        self.vram[((y & 1023) * 128 + ((x & 255) >> 1)) & 0x1FFFF] = v
+        self.vram[self._dir(x, y)] = v
 
     def _lmmc_punto(self, v):
         dx, dy, nx, ny, i, ix, iy, op = self.hmmc
