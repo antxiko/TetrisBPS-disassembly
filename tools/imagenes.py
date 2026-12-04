@@ -175,7 +175,8 @@ def escribe(carpeta):
             b = let[y * 48 + xb]
             for k in range(8):
                 im.putpixel((xb * 8 + k, y), (255, 255, 255) if b & (0x80 >> k) else (0, 0, 0))
-    im.save(os.path.join(carpeta, "letrero.png"))
+    # a doble alto, como en la tele (cada bit es un punto de SCREEN 7)
+    im.resize((384, 160), Image.NEAREST).save(os.path.join(carpeta, "letrero.png"))
     # los bloques (prog:929F/87D0): 3 planos de 16 bytes, 2 bytes por fila: 16 x 8 puntos de SCREEN 7; el plano 1
     # pone el color 1, el 2 el 2 y el 3 el 4 (colores de la paleta de la partida, 9B9F)
     pal_p = paleta(0x9B9F)

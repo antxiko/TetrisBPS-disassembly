@@ -10,6 +10,7 @@ Uso:  gif_juego.py demo <salida.gif> [cuadros]      la demostracion del arranque
 """
 import os
 import sys
+from PIL import Image  # noqa: E402
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
@@ -50,7 +51,8 @@ def graba(g, salida, cuadros):
     for k in range(cuadros):
         g.cuadros(1)
         if k % PASO == 0:
-            fotos.append(g.foto7().convert("P", palette=0, colors=256))
+            # a doble alto, como en la tele: en SCREEN 7 un punto es la mitad de ancho que de alto
+            fotos.append(g.foto7().resize((512, 424), Image.NEAREST).convert("P", palette=0, colors=256))
     fotos[0].save(salida, save_all=True, append_images=fotos[1:], duration=1000 * PASO // 60, loop=0,
                   optimize=False)
     print(salida, len(fotos), "fotos")
