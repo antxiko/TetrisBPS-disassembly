@@ -7,7 +7,7 @@
 0x87FB  # sin llamar: detras de un ret, sin referencias (por contrastar)
 0x88A4  # sin llamar: detras de un ret, sin referencias (por contrastar)
 0x88C8  # sin llamar: detras de un ret, sin referencias (por contrastar)
-0x8B07  # sin llamar: detras de un ret, sin referencias (por contrastar)
+0x8B07  # sin llamar: detras de un ret; ni 078B ni 148B en la ROM fuera de la rutina
 0x8F27  # sin llamar: detras de un ret, sin referencias (por contrastar)
 0x8F28  # sin llamar: detras de un ret, sin referencias (por contrastar)
 0x8F29  # sin llamar: detras de un ret, sin referencias (por contrastar)

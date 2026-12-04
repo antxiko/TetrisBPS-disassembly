@@ -723,7 +723,20 @@ Detrás de los dos guiones de la demostración queda el texto "demo .str" (BD32)
 
 ## Una protección de disquete que nadie llama
 
-En 8B07-8BAE hay una comprobación de disquete original: lee el sector 41 por BDOS con su propia rutina de errores y busca la firma "HPR-0006" a 0xF0 bytes del principio; si no la encuentra, se queda colgada (8B43: `jp 8B43`). Es la misma firma que la de los disquetes de la Konami Game Collection. En el cartucho no la llama nadie.
+En 8B07-8BAE hay una comprobación de disquete original. Lee el sector 41 con la BDOS (función 0x2F) y cambia mientras tanto el gancho de errores del disco (DISKVE, F323) por una rutina suya. Esa rutina solo acepta un error de datos (4) o de sector no encontrado (8). Entonces busca en lo leído un tramo de 512 bytes cuya suma sea 0xE9 y mira si lleva "HPR-0006" 0xF0 bytes más allá. Si no lo encuentra, el programa se queda colgado (8B43: `jp 8B43`).
+
+En el cartucho no la llama nadie: en toda la ROM, las únicas referencias a la rutina (8B07, 8B14) y a su marca (8DB7, 8DB8) están dentro de ella.
+
+**Es la protección de los disquetes de la Konami Game Collection**, instrucción por instrucción: el mismo orden, el mismo cambio de DISKVE, los mismos errores 4 y 8, la misma búsqueda de 0xE5 entre 0xD000 y 0xFFFF, la misma suma de 512 bytes y la misma firma "HPR-0006" a 0xF0. Cambian solo las constantes:
+
+| | Tetris (8B07) | Konami Game Collection 1 (CD97) |
+|---|---|---|
+| Sector que lee | 41 | 14 |
+| Suma del tramo bueno | 0xE9 | 0x0A |
+| Dónde lo lee | 8BB7 | 8000 |
+| La marca, al empezar | 0 | 0xC3 (el byte bajo de su rutina de errores) |
+
+La última fila es la única diferencia de lógica. En la colección, un sector que se lee sin error deja la marca distinta de cero y pasa. Aquí empieza a cero, así que **solo pasa un disquete cuyo sector 41 dé error al leerlo y lleve la firma**. Uno con el sector 41 sano se tomaría por copia.
 """
     en = """# Curiosities
 
@@ -757,7 +770,20 @@ After the two demo scripts sits the text "demo .str" (BD32), which nobody reads:
 
 ## A disk protection nobody calls
 
-At 8B07-8BAE there is an original-disk check: it reads sector 41 through BDOS with its own error routine and looks for the signature "HPR-0006" 0xF0 bytes from the start; if it does not find it, it hangs (8B43: `jp 8B43`). It is the same signature as on the Konami Game Collection disks. In the cartridge nobody calls it.
+At 8B07-8BAE there is an original-disk check. It reads sector 41 through the BDOS (function 0x2F) and meanwhile swaps the disk error hook (DISKVE, F323) for a routine of its own. That routine only accepts a data error (4) or a sector-not-found error (8). Then it looks in what was read for a 512-byte stretch whose sum is 0xE9 and checks for "HPR-0006" 0xF0 bytes further on. If it does not find it, the program hangs (8B43: `jp 8B43`).
+
+In the cartridge nobody calls it: in the whole ROM, the only references to the routine (8B07, 8B14) and to its flag (8DB7, 8DB8) are inside it.
+
+**It is the protection of the Konami Game Collection disks**, instruction for instruction: the same order, the same DISKVE swap, the same errors 4 and 8, the same search for 0xE5 between 0xD000 and 0xFFFF, the same 512-byte sum and the same "HPR-0006" signature at 0xF0. Only the constants change:
+
+| | Tetris (8B07) | Konami Game Collection 1 (CD97) |
+|---|---|---|
+| Sector it reads | 41 | 14 |
+| Sum of the good stretch | 0xE9 | 0x0A |
+| Where it reads it | 8BB7 | 8000 |
+| The flag, at the start | 0 | 0xC3 (the low byte of its error routine) |
+
+The last row is the only difference in logic. In the collection, a sector that reads without error leaves the flag non-zero and passes. Here it starts at zero, so **only a disk whose sector 41 gives an error when read and carries the signature passes**. One with a sound sector 41 would be taken for a copy.
 """
     filas = []
     for r in range(10):

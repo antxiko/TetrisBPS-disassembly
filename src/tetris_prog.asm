@@ -1716,7 +1716,7 @@ direccion_pulsada_b:		; Como direccion_pulsada (89BA) con tecla_4b (2 numerico o
 ; ----------------------------------------------------------------------
 ; ===== Restos de una proteccion de disquete (nadie lo llama): la misma firma "HPR-0006" en el byte 0xF0 de un sector que la de los disquetes de la Konami Game Collection =====
 ; ----------------------------------------------------------------------
-disco_original:		; Comprueba el disquete: si no es el original se cuelga para siempre (8B43). SIN LLAMAR en el cartucho
+disco_original:		; Comprueba el disquete: si no es el original se cuelga para siempre (8B43). SIN LLAMAR en el cartucho (ni 8B07/8B14 ni 8DB7/8DB8 aparecen fuera de 8B07-8BAE). Es la rutina de la Konami Game Collection (KGC1 CD97) instruccion por instruccion; cambian el sector (41/14), la suma (0xE9/0x0A), el bufer (8BB7/8000) y la marca inicial (0 aqui, 0xC3 alli: aqui un sector 41 que se lee sin error NO pasa)
 	call disco_lee		;8b07   ; disco_lee: BDOS
 	ld a,(08db7h)		;8b0a   ; 0x8DB7 disquete original (0xFF)
 	or a			;8b0d
