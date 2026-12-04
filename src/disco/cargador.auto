@@ -1,0 +1,38 @@
+# Automaticos (tools/anota_disco.py): NO se toca a mano.
+C 0x0100 cargador_inicio: Sin interrupciones, la pila en 0xD800, y la RAM en las paginas 1 y 2 (la ranura 
+C 0x014A 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0x019E lee_bloque_bc: Lee el bloque DE en BC (para lee_bloque
+C 0x01AA lee_bloque_bc: Lee el bloque DE en BC (para lee_bloque
+C 0x01B6 lee_bloque_bc: Lee el bloque DE en BC (para lee_bloque
+C 0x01BF 0xA000 fila
+C 0x01C2 lee_bloque_bc: Lee el bloque DE en BC (para lee_bloque
+C 0x01CE lee_bloque_bc: Lee el bloque DE en BC (para lee_bloque
+C 0x022F DE = la palabra de (HL)
+C 0x0273 quita de la pila el argumento que se le paso
+C 0x029A pantalla_off: R#1 bit 6 a 0
+C 0x02A2 pon_color: Color C (0x54 + n) de la paleta = la entrada A de la paleta de partida (AF46)  (
+C 0x02A7 pon_color: Color C (0x54 + n) de la paleta = la entrada A de la paleta de partida (AF46)  (
+C 0x02AB pantalla_on: R#1 bit 6 (BL)
+C 0x02B3 pon_color: Color C (0x54 + n) de la paleta = la entrada A de la paleta de partida (AF46)  (
+C 0x02B8 pon_color: Color C (0x54 + n) de la paleta = la entrada A de la paleta de partida (AF46)  (
+C 0x02E8 0xD200 variable de vram_a_c000
+C 0x02EB 0xD202 variable de espera_vdp, interrupcion, lmmc
+C 0x02F2 0xD202 variable de espera_vdp, interrupcion, lmmc
+C 0x0304 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0x0307 0xD208 variable de pon_color, pon_paleta
+C 0x030A 0xD20A variable de borra_pagina0, hmmc, hmmm
+C 0x0329 cadena_quita: Vacia la ranura A (0-3) de la cadena de la interrupcion (4 nops)
+C 0x032E cadena_quita: Vacia la ranura A (0-3) de la cadena de la interrupcion (4 nops)
+C 0x0333 cadena_quita: Vacia la ranura A (0-3) de la cadena de la interrupcion (4 nops)
+C 0x034E 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0x0853 expande_byte: El byte C (2 bits por pasada) a 4 bytes en HL
+C 0x0856 quita de la pila el argumento que se le paso
+C 0x0862 expande_byte_or: Como expande_byte pero sumando (or) a lo que ya hay en HL
+C 0x0865 quita de la pila el argumento que se le paso
+C 0x0A1B boton_disparo: L = 1 si el boton 1 del mando A o del B, o el espacio (fila 8 bit 0)
+C 0x0A21 tecla_2: L = 2 si el 4 del teclado numerico (fila 9 bit 7) o el cursor izquierda (fila 8 
+C 0x0A27 tecla_3: L = 3 si el 6 del teclado numerico (fila 10 bit 1) o el cursor derecha (fila 8 b
+C 0x0A2D tecla_4: L = 4 si el cursor arriba (fila 8 bit 5) o el 5 del teclado numerico (fila 10 bi
+C 0x0A33 tecla_5: L = 5 si el 8 del teclado numerico (fila 10 bit 3) o el cursor abajo (fila 8 bit
+C 0x0A39 tecla_6: L = 6 si ESC (fila 7 bit 2)
+C 0x0A3F mando_dir: La palanca del mando A o, si no, la del B, pasada a codigo del juego por la tabl

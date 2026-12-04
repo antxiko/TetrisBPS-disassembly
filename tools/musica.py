@@ -11,6 +11,8 @@ clase "psg": sin MSX-MUSIC (como el Sony HB-F900): el motor toca el arreglo de P
 clase "fm": con MSX-MUSIC (como la FS-A1GT): RDSLT da "APRLOPLL" en 0x4018 de la ranura 0 y el motor toca el
 arreglo de FM (9 canales del OPLL) y lo que tenga para el PSG.
 
+MUS_SUF (entorno): un sufijo para los directorios (una variante, con TETRIS_ROM); por defecto ninguno.
+
 Uso:  musica.py toca <clase> <n> <cuadros>   escribe work/musica/emu_<clase>_<n>/escrituras.txt
       musica.py coteja <clase> <n>            compara con work/musica/omsx_<clase>_<n>/escrituras.txt: el estado de
                                               los registros en cada F
@@ -94,7 +96,7 @@ def toca(clase, n, cuadros):
     fin = next((k for k, x in enumerate(estado["fotos"]) if k > 10 and x == 0), None)
     if fin is not None:
         log.append("E %d" % fin)
-    d = os.path.join(RAIZ, "work", "musica", "emu_%s_%d" % (clase, n))
+    d = os.path.join(RAIZ, "work", "musica", "emu_%s_%d%s" % (clase, n, os.environ.get("MUS_SUF", "")))
     os.makedirs(d, exist_ok=True)
     open(os.path.join(d, "escrituras.txt"), "w").write("\n".join(log) + "\n")
     return log
@@ -152,8 +154,8 @@ def vuelta(est, ventana=600):
 
 
 def coteja(clase, n):
-    a = alinea(estados(lee(os.path.join(RAIZ, "work", "musica", "emu_%s_%d" % (clase, n), "escrituras.txt"))))
-    b = alinea(estados(lee(os.path.join(RAIZ, "work", "musica", "omsx_%s_%d" % (clase, n), "escrituras.txt"))))
+    a = alinea(estados(lee(os.path.join(RAIZ, "work", "musica", "emu_%s_%d%s" % (clase, n, os.environ.get("MUS_SUF", "")), "escrituras.txt"))))
+    b = alinea(estados(lee(os.path.join(RAIZ, "work", "musica", "omsx_%s_%d%s" % (clase, n, os.environ.get("MUS_SUF", "")), "escrituras.txt"))))
     m = min(len(a), len(b))
     distintos = [k for k in range(m) if a[k] != b[k]]
     print("%s %d: %d cuadros nuestros, %d de openMSX; comparados %d, distintos %d%s" % (
@@ -165,7 +167,7 @@ def coteja(clase, n):
 def mp3(clase, n, segs):
     import wave
     import lameenc
-    w = wave.open(os.path.join(RAIZ, "work", "musica", "omsx_%s_%d" % (clase, n), "sonido.wav"))
+    w = wave.open(os.path.join(RAIZ, "work", "musica", "omsx_%s_%d%s" % (clase, n, os.environ.get("MUS_SUF", "")), "sonido.wav"))
     fr = w.getframerate()
     datos = w.readframes(int(fr * float(segs)))
     e = lameenc.Encoder()

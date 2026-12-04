@@ -1,0 +1,11 @@
+# Entradas a mano del cargador
+0x029A  # call pantalla_off / ret, sin referencias
+0x029E  # pon_color 0x56/0x57 con A = 0, sin referencias
+0x02AF  # igual con A = 1, sin referencias
+0x0699  # lmmm_op (copias): las cuatro variantes, sin referencias
+0x06A1
+0x06A9
+0x06B1
+0x09A6  # escribe_bloque (copia), sin referencias
+0x0B13  # direccion_nueva_b (copia), sin referencias
+0x053E  # ret suelto

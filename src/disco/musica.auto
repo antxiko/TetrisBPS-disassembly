@@ -1,0 +1,7 @@
+# Automaticos (tools/anota_disco.py): NO se toca a mano.
+C 0x4000 orden: Ejecuta la orden A ya (4144) y devuelve su resultado en A
+C 0x4003 cuadro: Si el motor no esta ocupado
+C 0x4190 cancion: (cambiada en el disco) La cancion A (0x10 + n en la orden)
+C 0x4213 0x4042 hay FM (0xFF)
+C 0x4D60 instrumento_fm: (cambiada en el disco) El instrumento A del FM
+C 0x4D7E instrumento_fm: (cambiada en el disco) El instrumento A del FM

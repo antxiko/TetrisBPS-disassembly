@@ -1,0 +1,3829 @@
+B 0xB629 ===== El disco: leer y escribir bloques de 4 KB (8 sectores) por el BDOS =====
+L 0xB629 pon_dta BDOS 0x1A: el DTA (donde la BDOS deja o coge los sectores) = HL
+C 0xB629 DE = el destino
+C 0xB62A funcion 0x1A
+L 0xB630 escribe_bloque Escribe 4 KB de HL en el bloque DE (BDOS 0x30, escribir sectores absolutos) y vuelve con HL 0x1000 mas alla. NADIE LA LLAMA: ni call ni jp ni palabra con B630 en todo el programa. Es la gemela de lee_bloque (B64D) con 0x30 en vez de 0x2F
+C 0xB630 lo mismo que lee_bloque...
+C 0xB633 el DTA = HL
+C 0xB637 la unidad (0: A)
+C 0xB638 HL = bloque * 8: el primer sector
+C 0xB63E 8 sectores
+C 0xB641 ...con la funcion 0x30: ESCRIBIR
+C 0xB646 y HL 4 KB mas alla
+L 0xB64D lee_bloque Lee el bloque DE (los sectores 8*DE a 8*DE+7) en HL (BDOS 0x2F, unidad A) y vuelve con HL 0x1000 mas alla. La misma que arranque:C037 y cargador:09C3
+C 0xB64D DE y HL se guardan
+C 0xB64F el destino para el DTA
+C 0xB650 pon_dta
+C 0xB653 HL = el bloque
+C 0xB654 A = su byte alto: la unidad (0, la A)
+C 0xB655 HL = bloque * 8
+C 0xB65A DE = el primer sector
+C 0xB65B H = 8 sectores
+C 0xB65D L = la unidad
+C 0xB65E BDOS 0x2F: leer sectores absolutos
+C 0xB663 el destino...
+C 0xB664 ...mas 4 KB
+L 0xB66A vacia_b66a `ret` (SIN LLAMAR: ninguna referencia)
+L 0xB66B vacia_b66b `ret` (SIN LLAMAR)
+D 0xB66C 0xB690 marcos_eleccion Los recuadros de la pantalla de eleccion: dos punteros (B670 las 10 casillas de STAGE, B684 las 6 de ROUND) y las posiciones (X, Y) de cada casilla. Como el cartucho (8FBD), con otros sitios: el recuadro aqui es de 0x13 x 0x14 (alli 0x13 x 0x11)
+L 0xB690 marco_pon Pinta el recuadro L (tabla B66C) en la casilla E de la eleccion: HMMM de 0x13 x 0x14 desde la copia escondida. El marco_pon del cartucho (8FE1)
+C 0xB691 la tabla de las dos listas
+C 0xB694 L * 2: la lista L
+C 0xB69B E * 2: la casilla E
+C 0xB69E DE = su (X, Y)
+C 0xB6A4 0x13 x 0x14
+L 0xB6AC marco_guarda Guarda lo que tapa el recuadro (HMMM al reves, a la copia escondida). El marco_guarda del cartucho (8FFD)
+C 0xB6AD la tabla
+C 0xB6B0 la lista L
+C 0xB6B7 la casilla E
+C 0xB6C0 al reves: de la pantalla a la copia
+C 0xB6C1 0x13 x 0x14
+L 0xB6C9 marco_borra Borra el recuadro L de la casilla E (HMMV con el byte 0x22). El marco_borra del cartucho (901A)
+C 0xB6CA la tabla
+C 0xB6CD la lista L
+C 0xB6D4 la casilla E
+C 0xB6DA 0x13 x 0x14
+C 0xB6DE HMMV con la operacion 0x82
+C 0xB6E0 relleno 0x22: dos puntos del color 2
+B 0xB6E6 ===== Las imagenes que se leen del disco tal cual (sin comprimir) =====
+L 0xB6E6 imagen_cruda Una pantalla entera desde el disco: 13 bloques desde el bloque HL a las lineas 0-207 de la VRAM (16 lineas de 256 bytes cada uno) y uno mas con las 4 lineas que faltan (B729). Sirve para la eleccion (bloque 8, SCREEN 7) y para las seis fotos del final de ronda (bloque 0x50 + ronda * 14, SCREEN 8): en las dos un byte es un byte de la VRAM
+C 0xB6E6 DE = el primer bloque
+C 0xB6E8 la linea de la VRAM: 0
+C 0xB6EC un bloque: 16 lineas
+C 0xB6EF 16 lineas mas abajo
+C 0xB6F7 hasta la 0xD0 (208): 13 bloques
+C 0xB6FC y las 4 ultimas (208-211)
+L 0xB700 canciones_a_vram 7 bloques desde HL a las lineas 0-111 de la VRAM: al entrar en la prueba de sonido (prog:7800, HL = 0xA6) las siete canciones (bloques 166-172) se guardan en la VRAM, y de alli las saca musica_desde_vram (BA6C)
+C 0xB700 DE = el primer bloque
+C 0xB702 linea 0
+C 0xB706 un bloque: 16 lineas
+C 0xB709 16 lineas mas abajo
+C 0xB711 hasta la 0x70 (112): 7 bloques
+D 0xB717 0xB719 linea_vram La linea de la VRAM donde va el bloque que se esta leyendo (de 16 en 16)
+L 0xB719 bloque_a_vram Lee el bloque DE en 0xC000 (B75F) y lo manda a 16 lineas de la VRAM (B739); DE + 1
+C 0xB719 a 0xC000
+C 0xB720 leer, con reintento
+C 0xB723 a la VRAM: 16 lineas
+C 0xB727 el bloque siguiente
+L 0xB729 bloque_a_vram4 Igual, pero manda solo 4 lineas (B74A): las ultimas de una pantalla de 212
+C 0xB729 a 0xC000
+C 0xB730 leer, con reintento
+C 0xB733 a la VRAM: 4 lineas
+L 0xB739 c000_a_vram16 HMMC de 256 bytes x 16 lineas desde 0xC000 a la linea de B717
+C 0xB739 la linea
+C 0xB73D X = 0
+C 0xB73F 256 de ancho (0 = 256), 16 de alto
+C 0xB743 desde 0xC000
+L 0xB74A c000_a_vram4 HMMC de 256 bytes x 4 lineas desde 0xC000
+C 0xB74A la linea
+C 0xB750 256 x 4
+C 0xB754 desde 0xC000
+D 0xB75B 0xB75F lectura_args El bloque (B75B) y el destino (B75D) de la lectura con reintento
+L 0xB75F lee_con_reintento Lee el bloque DE (en L: E = el bloque) en 0xC000 y lo copia a BC, comprobando que la lectura llego: antes de leer pone dos marcas en los 4 ultimos bytes del bufer (CFFC = 0x675F, CFFE = 0xF136); si despues de leer siguen alli, la lectura no ha traido nada (sin disco, o un error): espera una tecla (espera_tecla) y lo vuelve a intentar
+C 0xB75F DE = el bloque (L)
+C 0xB760 HL = el destino (BC)
+C 0xB762 se guardan
+C 0xB769 sin la interrupcion mientras se lee
+C 0xB76C las marcas en el final del bufer
+C 0xB76F el bloque
+C 0xB773 a 0xC000
+C 0xB776 lee_bloque
+C 0xB779 llego?
+L 0xB77C bufer_a_destino Llego: los 4 KB de 0xC000 a su destino (B75D) y la interrupcion otra vez
+C 0xB77D de 0xC000...
+C 0xB780 ...al destino
+C 0xB784 4 KB
+L 0xB78E marcas_pon Las dos marcas del final del bufer: CFFC = 0x675F, CFFE = 0xF136
+C 0xB78E la primera
+C 0xB794 la segunda
+L 0xB79B marcas_mira Si las dos marcas siguen en el bufer, la lectura no ha traido nada: espera una tecla y vuelve a leer (B76C); si han cambiado, a copiar (B77C)
+C 0xB79B la primera marca...
+C 0xB7A2 ...sigue?
+C 0xB7A4 no: la lectura llego
+C 0xB7A7 la segunda...
+C 0xB7AE ...sigue?
+C 0xB7B3 las dos siguen: nada leido; espera una tecla (para meter el disco)...
+C 0xB7B6 ...y otra vez
+B 0xB7B9 ===== Las imagenes comprimidas del disco (presentacion y partida) =====
+L 0xB7B9 imagen_rle_disco Una imagen comprimida en parejas (cuantas veces, que byte), en C bloques desde el bloque HL, a la VRAM desde la direccion 0: la presentacion (bloques 22-27, A1E2) y la partida (bloques 36-42, 65C7). Distinto del cartucho, que las lleva en RLE de un byte por nibbles (90C6) y en parejas de colores (911C)
+C 0xB7BB VRAM 0x00000...
+C 0xB7C0 ...para escribir (la rutina pone la direccion; el bit de lectura no se usa aqui)
+C 0xB7C3 DE = el bloque
+C 0xB7C4 B = cuantos bloques
+C 0xB7C6 uno
+L 0xB7CE bloque_rle Lee el bloque DE en 0xC000 y lo descomprime a la VRAM (B7E2); un 0 en 0xD000 para que el ultimo par del bufer acabe
+C 0xB7CE a 0xC000
+C 0xB7D5 leer, con reintento
+C 0xB7D8 un 0 detras del bufer: la marca de fin
+C 0xB7DC descomprime
+C 0xB7E0 el bloque siguiente
+L 0xB7E2 rle_parejas Descomprime las parejas (cuantas, byte) de 0xC000 al puerto de datos del VDP hasta una cuenta 0
+C 0xB7E2 desde 0xC000
+C 0xB7E5 el puerto de datos del VDP...
+C 0xB7EA ...en el `out` de B7F7
+C 0xB7ED la vuelta del bucle
+C 0xB7F0 la cuenta
+C 0xB7F1 0: se acabo
+C 0xB7F3 B = cuantas veces
+C 0xB7F5 el byte
+C 0xB7F7 a la VRAM...
+C 0xB7F9 ...B veces
+C 0xB7FB al siguiente par (jp (hl) a B7F0)
+D 0xB7FC 0xB7FD hueco_b7fc Un cero entre funciones
+L 0xB7FD rand_suelto `call c_rand / ret` sin nadie que lo llame (el `rand` del cartucho, 9194, si se usa)
+L 0xB801 vacia_b801 `ret` (SIN LLAMAR)
+L 0xB8F8 resto_b8f8 `ex de,hl` delante de pinta_bloque: la entrada con DE en vez de HL; nadie salta aqui
+D 0xB984 0xB985 cuenta_cuadros Un contador que la rutina de cada cuadro (B985) sube en uno
+L 0xB985 cuadro Cada cuadro: sube el contador B984 y el reloj B99C en 10 (sin pasar de 0x7FFF)
+C 0xB987 el contador de cuadros
+C 0xB98B el reloj...
+C 0xB98E ...+ 10
+C 0xB993 sin el bit 15
+L 0xB99E cuelgue_b99e `jr $`: un bucle sin salida (SIN LLAMAR)
+L 0xB9A0 vacia_b9a0 `ret` (SIN LLAMAR)
+L 0xB9A1 vacia_b9a1 `ret` (SIN LLAMAR)
+L 0xB9A2 vacia_b9a2 `ret` (SIN LLAMAR)
+L 0xB9A3 vacia_b9a3 `ret` (SIN LLAMAR)
+D 0xB9A4 0xB9AA musica_vars B9A8: el numero de la cancion que esta puesta (BA34); el resto, ceros
+B 0xB9AA ===== La musica del disco: el motor en 0x4000 y la cancion en 0xC000 =====
+L 0xB9AA musica_inicia Pone la musica: WRTPSG, RDPSG y GICINI en la RAM de la pagina 0 apuntando al programa (BA26, BA2E, BA1B), inicia el motor (0x4000 con A = 0), lo cuelga de la interrupcion (4003 en la ranura 0 de la cadena) y le da la cancion de 0xC000 (A = 7)
+C 0xB9AB `jp` en WRTPSG (0x0093)...
+C 0xB9B0 ...a wrtpsg_ram
+C 0xB9B6 `jp` en RDPSG (0x0096)
+C 0xB9BF `jp` en GICINI (0x0090)
+C 0xB9C8 el motor: A = 0, iniciar
+C 0xB9CD 4003: lo que el motor hace en cada cuadro
+C 0xB9D0 en la ranura 0 de la cadena
+C 0xB9D7 la cancion esta en 0xC000
+C 0xB9DA el motor: A = 7, la cancion de BC
+L 0xB9E0 musica_pon_disco Pone la cancion 612A leyendola del disco (BA34: bloque 0xA5 + cancion en 0xC000); 0 = silencio (BA0E)
+C 0xB9E4 la cancion
+C 0xB9E8 0: silencio
+C 0xB9EB leerla del disco
+C 0xB9EE el motor: iniciar
+C 0xB9F3 su rutina de cada cuadro...
+C 0xB9F6 ...en la cadena
+C 0xB9FD la cancion de 0xC000
+C 0xBA00 A = 7: ponerla
+C 0xBA05 A = 0x10 con BC = 0
+L 0xBA0E silencio Cancion 0: se apunta y el motor la para (A = 1)
+C 0xBA0E la cancion puesta: 0
+L 0xBA11 musica_para El motor para (A = 1 con BC = 0)
+C 0xBA12 A = 1: parar
+L 0xBA1B gicini_disco El GICINI de la RAM de la pagina 0: llama al de la BIOS (0x0090) en su ranura con RST 30h (CALLF): ranura y direccion van detras del rst, y la ranura se copia de EXPTBL (FCC1) antes
+C 0xBA1B la ranura de la BIOS...
+C 0xBA1E ...en el byte de detras del rst
+C 0xBA21 CALLF: ranura (BA22) y direccion (BA23: 0x0090)
+L 0xBA34 cancion_lee Lee la cancion A del disco: el bloque 0xA5 + A en 0xC000 (con reintento, B75F). A = 1 es el bloque 166 (TITLE)... A = 7 el 172 (HIGH SCORE)
+C 0xBA34 la cancion puesta
+C 0xBA37 el bloque: 0xA5 + A
+C 0xBA39 a 0xC000
+C 0xBA42 leer, con reintento
+C 0xBA46 y sin la interrupcion
+L 0xBA6C musica_desde_vram Pone la cancion 612A sacandola de la VRAM (donde canciones_a_vram las dejo al empezar): 16 lineas de la VRAM (vram_a_c000) a 0xC000 y al motor. La usa la prueba de sonido (medido: en la cobertura solo corre alli)
+C 0xBA70 la cancion
+C 0xBA74 0: silencio
+C 0xBA77 de la VRAM a 0xC000
+C 0xBA7A el motor: iniciar
+C 0xBA7F su rutina de cada cuadro...
+C 0xBA82 ...en la cadena
+C 0xBA89 la cancion de 0xC000
+C 0xBA8C A = 7: ponerla
+L 0xBA9A canciones_ram Lee los bloques 167, 168 y 169 (TECHNOTRIS, KARINKA y TROIKA) en 0x1000, 0x2000 y 0x3000: las tres canciones de la partida, siempre en la RAM (las de musica_desde_ram)
+C 0xBA9D bloque 167 (0xA7)...
+C 0xBAA0 ...a 0x1000
+C 0xBAA9 bloque 168 (0xA8)...
+C 0xBAAC ...a 0x2000
+C 0xBAB5 bloque 169 (0xA9)...
+C 0xBAB8 ...a 0x3000
+L 0xBABF musica_desde_ram Pone la cancion 612A (2-4) copiandola de la RAM (A - 1) * 0x1000 a 0xC000 (las de canciones_ram): la usa la partida (medido en la cobertura), sin leer el disco; 0 y 1 son silencio
+C 0xBAC3 la cancion
+C 0xBAC7 0: silencio
+C 0xBACB 1: tambien
+C 0xBACE (A - 1) * 16: el byte alto de la direccion
+C 0xBAD2 a 0xC000...
+C 0xBAD5 ...desde (A - 1) * 0x1000
+C 0xBAD8 4 KB
+C 0xBADD el motor: iniciar
+C 0xBAE2 su rutina de cada cuadro
+C 0xBAEC la cancion de 0xC000
+C 0xBAEF A = 7: ponerla
+D 0xBBA4 0xC000 libre_prog El final del bloque 60 sin usar: ceros hasta BBFB y bytes 0x02 hasta 0xBFFF (lo que habia en la memoria al grabarlo)
+C 0x7800 las 7 canciones (bloques 0xA6-0xAC) a la VRAM
+C 0x7806 la musica parada
+C 0x7809 la cancion 1 (TITLE) para empezar
+C 0x780F la ventana de la lista: 11 de alto...
+C 0x7813 ...10 de ancho...
+C 0x7817 ...en la columna 10, fila 7
+C 0x7820 suena la cancion 1, sacada de la VRAM
+C 0x7823 la fila del primer nombre: 10 (se le suma el contador: un nombre por fila)
+C 0x7829 la columna: 11
+C 0x782F el nombre 0
+L 0x7838 lista_sig El nombre siguiente de la lista de la prueba de sonido
+C 0x7838 el contador de nombres + 1
+L 0x783F lista_nombres Pinta los 7 nombres de las canciones (la tabla de 7A01) uno por fila, en el color 7
+C 0x783F el contador
+C 0x7843 7 nombres
+C 0x7846 contador >= 7?
+C 0x7849 si: se acabo la lista
+C 0x784C la columna
+C 0x7850 la fila de arriba...
+C 0x7854 ...+ el contador
+C 0x7859 la tabla de nombres
+C 0x785D contador * 2: su palabra
+C 0x7863 el puntero al nombre
+C 0x7867 el color 7
+C 0x786B a la pantalla
+C 0x786E al siguiente
+C 0x62AD efecto 0: el 4
+C 0x62B6 efecto 1: el 6
+C 0x62BF efecto 2: el 1
+C 0x62C8 efecto 3: el 0
+C 0x62D1 efecto 4: el 3
+C 0x62DA efecto 5: el 5
+L 0x62E3 sonido_manda Manda al motor la orden 0x80 + el efecto elegido por el switch (6CEF): `call 4000` con A = la orden y BC = 0
+C 0x62E3 0x80...
+C 0x62E6 ...+ el efecto
+C 0x62EB se guarda
+C 0x62EE A = la orden
+C 0x62EF BC = 0
+C 0x62F2 al motor de musica (0x4000)
+D 0x629F 0x62AD sonido_casos La tabla del switch de sonido (629C): los seis casos (62AD, 62B6, 62BF, 62C8, 62D1, 62DA) y el 0000 del final
+D 0x68E4 0x6904 paleta_partida La paleta de la partida, 16 colores de 2 bytes (0RRR0BBB, 00000GGG): igual que la del cartucho (9B9F). La usan 65CD y 7E2B
+D 0x6DC0 0x6DC4 hueco_6dc0 Cuatro ceros que nadie nombra
+D 0x79A9 0x7A46 musica_nombres Los nombres de las canciones: 79A9 la lista de la eleccion (punteros a SILENCE, TECHNOTRIS, KARINKA, TROIKA) y 7A01 la de la prueba de sonido (TITLE, TECHNOTRIS, KARINKA, TROIKA, RE.A, RE.B, HIGH SCORE), con sus cadenas; como el cartucho en AC91
+D 0xA110 0xA114 vars_a110 A110: una variable de A42F; A112: la tecla pulsada al arrancar (prog:603C la copia de 0x0000, la que dejo el cargador): distinta de 0 = la prueba de sonido
+D 0xA611 0xA631 paleta_eleccion Una paleta de 16 colores: la de la pantalla de eleccion (7424, tras cargar su imagen) y la de 96D9
+D 0xA631 0xA651 paleta_presentacion La paleta de la presentacion (A1CD, A1F9, A20B)
+D 0xA651 0xA835 derechos La pantalla de los derechos: A651 la marca de "la primera vez" (1), A653 el puntero a la lista (A655) de las 18 lineas y desde A679 sus cadenas: (C)1987 Academysoft-Elorg, las licencias (Andromeda, Mirrorsoft, Sphere, BPS), Alexey Pazhitnov y Vadim Gerasimov
+D 0xA835 0xA9D6 creditos Los creditos de la presentacion: A835 el puntero a los 4 colores con que aparecen y se apagan (A837: 0, 0x0E, 0x0A, 0x07: negro, marron, naranja y amarillo con la paleta A631), A83B el puntero a las lineas de cada pagina (A83D: 1, 1, 2, 1, 1, 2, 3 y un 0), A846 el puntero a la lista de las 11 cadenas (A848) y las cadenas ("PRODUCER....YASUAKI.NAGOSHI"...). Los mismos textos que el cartucho (DB0B), que los pasa de 7 en 7 lineas por una ventana; aqui van por paginas
+C 0xA18B la linea de los derechos
+C 0xA18F 18 lineas
+C 0xA192 hecho?
+C 0xA198 el color 0
+C 0xA19C la fila: la linea + 2
+C 0xA1A2 la lista de las cadenas (A653)
+C 0xA1A6 la linea * 2: su puntero
+C 0xA1B0 la columna 7
+C 0xA1B4 a la pantalla, con letras de 7 puntos
+C 0xA1BA las lineas a la pagina escondida (HMMM de 0 a 0, 212 lineas)
+C 0xA1C7 sin musica
+C 0xA1CD con la paleta de la presentacion (A631)...
+C 0xA1D0 ...se enciende
+C 0xA1D3 un rato: 200 vueltas
+L 0xA1D9 presentacion_titulo El titulo: la imagen (bloques 22-27) con la cancion 1 (TITLE); si al arrancar habia una tecla (A112), antes la prueba de sonido (77F4); luego los creditos
+C 0xA1DF 6 bloques...
+C 0xA1E2 ...desde el 22 (0x16)
+C 0xA1E5 la imagen del titulo a la VRAM
+C 0xA1E8 a negro
+C 0xA1EB la tecla del arranque?
+C 0xA1F3 si: sin musica...
+C 0xA1F9 ...la paleta...
+C 0xA1FF ...y la prueba de sonido
+C 0xA202 ya no: la marca a 0
+C 0xA20B se enciende con la paleta de la presentacion (A631)
+C 0xA211 el recuadro de los creditos: columna 1...
+C 0xA215 ...fila 0x11...
+C 0xA219 ...ancho 0x1E...
+C 0xA21C ...alto 3 (A481 lo pasa a puntos: * 8 y * 10)
+C 0xA222 la pantalla que hay puesta: la del bloque 22 (el titulo)
+C 0xA228 la pagina 0
+C 0xA231 la pagina siguiente
+C 0xA238 la pagina
+C 0xA23C 7 paginas (0-6)
+C 0xA23F hechas?
+C 0xA245 el tono 0
+C 0xA24E el tono siguiente
+C 0xA255 el tono
+C 0xA259 4 tonos (0-3): la pagina aparece
+C 0xA25C hechos?
+C 0xA262 la linea 0
+C 0xA26B la linea siguiente
+L 0xA272 creditos_linea_entra Pinta la linea A9B8 de la pagina A9B6 con el tono A9BA (aparece): texto7 en la columna 1, fila 0x12 + linea
+C 0xA272 la linea...
+C 0xA276 ...contra las lineas de la pagina (A83D + pagina)
+C 0xA282 todas?
+C 0xA288 la columna 1
+C 0xA28C la fila: 0x12 + la linea
+C 0xA294 la lista de las cadenas (A848)
+C 0xA298 la primera linea de la pagina (A9BC)...
+C 0xA29C ...+ la linea
+C 0xA2A0 * 2: su puntero
+C 0xA2A8 los tonos (A837)...
+C 0xA2AC ...+ el tono: el color
+C 0xA2B4 a la pantalla
+C 0xA2BA el tono entero pintado: una vuelta de espera
+C 0xA2C0 se apunta si se pulso algo
+C 0xA2C6 pulsado?
+C 0xA2CC si: se acabo la presentacion
+C 0xA2CF no: el tono siguiente
+C 0xA2D2 la pagina entera: 300 vueltas o una tecla
+C 0xA2D8 se apunta
+C 0xA2DE pulsado?
+C 0xA2E4 si: se acabo
+C 0xA2E7 los tonos al reves (3 a 0): la pagina se apaga
+C 0xA2F0 el tono anterior
+C 0xA2F7 el tono
+C 0xA2FB pasado de 0 (0xFFFF)?
+C 0xA301 si: la pagina se fue
+C 0xA304 la linea 0
+C 0xA30D la linea siguiente
+L 0xA314 creditos_linea_sale Pinta la linea A9B8 de la pagina A9B6 con el tono A9BA, ahora bajando (la pagina se apaga)
+C 0xA314 la linea...
+C 0xA318 ...contra las lineas de la pagina
+C 0xA324 todas?
+C 0xA32A la columna 1
+C 0xA32E la fila: 0x12 + la linea
+C 0xA336 la lista de las cadenas
+C 0xA33A la primera linea de la pagina + la linea
+C 0xA342 * 2: su puntero
+C 0xA34A los tonos + el tono: el color
+C 0xA356 a la pantalla
+C 0xA35C una vuelta de espera
+C 0xA362 se apunta si se pulso algo
+C 0xA368 pulsado?
+C 0xA36E si: se acabo
+C 0xA371 no: el tono anterior
+C 0xA374 la pagina apagada: 170 vueltas o una tecla
+C 0xA37A se apunta
+C 0xA380 pulsado?
+C 0xA386 si: se acabo
+L 0xA389 creditos_pagina_sig La pagina siguiente empieza tantas lineas mas alla como tenia esta (A9BC += lineas de la pagina)
+C 0xA389 las lineas de la pagina...
+C 0xA394 ...+ la primera de esta...
+C 0xA399 ...= la primera de la siguiente
+C 0xA39C a la pagina siguiente
+C 0xA39F acabadas las 7: otra vuelta de tonos con la pagina 7, que tiene 0 lineas (no pinta nada: solo espera 4 vueltas)
+C 0xA3A8 el tono siguiente
+C 0xA3AF el tono
+C 0xA3B3 4 tonos
+C 0xA3B6 hechos?
+C 0xA3BC la linea 0
+C 0xA3C5 la linea siguiente
+L 0xA3CC creditos_linea_7 Lo mismo con la fila 0x11 + linea para la pagina 7 (que no tiene lineas)
+C 0xA3CC la linea...
+C 0xA3D0 ...contra las lineas de la pagina
+C 0xA3DC todas?
+C 0xA3E2 la columna 1
+C 0xA3E6 la fila: 0x11 + la linea
+C 0xA3EE la lista de las cadenas
+C 0xA3F2 la primera linea de la pagina + la linea
+C 0xA3FA * 2
+C 0xA402 los tonos + el tono
+C 0xA40E a la pantalla
+C 0xA414 una vuelta de espera
+C 0xA41A se apunta si se pulso algo
+C 0xA420 pulsado?
+C 0xA426 si: se acabo
+C 0xA42C los creditos acabados: A110 = 0
+C 0xA432 por donde va la musica
+C 0xA435 > 0x2A?
+C 0xA43C si: se acabo la presentacion (sin tecla)
+C 0xA43F una tecla?
+C 0xA44B si: se apunta 1
+C 0xA454 ni una cosa ni otra: otra vez
+C 0xA457 se salio sin tecla?
+C 0xA464 si: la cancion 2 (TECHNOTRIS) para lo que sigue
+C 0xA46A la musica parada
+C 0xA46D vuelve 1 si se pulso algo
+L 0xA481 recuadro_letras Un recuadro alrededor de un trozo de pantalla dado en casillas de letras: alto en HL, ancho en DE, y en la pila la columna y la fila; pasa a puntos (columna * 8 - 2, fila * 10 - 2, ancho * 8 + 4, alto * 10 + 4) y lo pinta
+C 0xA481 el alto
+C 0xA484 el ancho
+C 0xA488 la vuelta, fuera de en medio
+C 0xA489 la fila...
+C 0xA48D ...y la columna
+C 0xA491 la vuelta, otra vez
+C 0xA492 la columna...
+C 0xA496 ...* 8...
+C 0xA49C ...- 2: la X de la esquina
+C 0xA4A1 la fila...
+C 0xA4A5 ...* 10...
+C 0xA4AB ...- 2: la Y
+C 0xA4B0 el ancho...
+C 0xA4B4 ...* 8...
+C 0xA4BA ...+ 4
+C 0xA4C1 el alto...
+C 0xA4C5 ...* 10...
+C 0xA4CB ...+ 4
+C 0xB093 se guardan los registros
+C 0xB09E H = el R#15 que habia
+C 0xB09F R#15 = 0...
+C 0xB0A4 ...para leer S#0
+C 0xB0AA L = el puerto de registros
+C 0xB0AF S#0 (y con eso se reconoce la interrupcion)
+C 0xB0B4 C = el puerto de registros otra vez
+C 0xB0B5 R#15 como estaba
+C 0xB165 se guardan los registros
+C 0xB169 A * 2: la entrada de la paleta
+C 0xB16A E = A * 2
+C 0xB16B sin interrupciones mientras se escribe al VDP
+C 0xB175 al R#16
+C 0xB179 otra vez con interrupciones
+C 0xB17A DE = A * 2
+C 0xB17F HL = la entrada A de la paleta (02BC)
+C 0xB185 al puerto de la paleta
+C 0xB189 al puerto de la paleta
+C 0xB1A1 H = la direccion de VRAM, bits 14-15 a B (con lo que trajera de A)
+C 0xB1A3 al R#14
+C 0xB1AF A = los bits altos (R#14)
+C 0xB1B5 R#14...
+C 0xB1B7 ...= 0x8E
+C 0xB1BE el byte bajo de la direccion
+C 0xB1C1 el alto, con el bit de escribir (0x40) sumado en A
+C 0xB205 L = el byte con que se rellena (A)
+C 0xB20D sin interrupciones
+C 0xB217 el puerto de registros indirectos (R#17 los va contando)
+C 0xB21C R#36-37: DX = 0
+C 0xB220 R#38: DY = 0...
+C 0xB222 R#39: la pagina (H)
+C 0xB224 R#40-41: NX = 0 (512: todo el ancho)
+C 0xB228 NY = 0xD4 (212 lineas)
+C 0xB22A R#42
+C 0xB22C R#43
+C 0xB22E R#44: el byte del relleno
+C 0xB230 R#45: ARG = 0
+C 0xB236 se recuperan HL y BC
+C 0xB249 BC (el tamano) dos veces en la pila
+C 0xB24B A (la pagina) a la pila
+C 0xB24C que acabe la orden de antes
+C 0xB250 R#17 = 0x24: R#36 en adelante, con autoincremento
+C 0xB256 R#17...
+C 0xB25D el puerto de registros indirectos
+C 0xB261 A = 0, B = 0
+C 0xB266 R#36: DX bajo
+C 0xB268 R#37: DX alto (el bit que salio)
+C 0xB26A A = la pagina
+C 0xB26B R#38: DY = E
+C 0xB26D R#39: la pagina
+C 0xB26F DE = el tamano
+C 0xB271 NX = D * 2
+C 0xB274 R#40: NX bajo
+C 0xB276 R#41: NX alto
+C 0xB278 R#42: NY = E
+C 0xB27A R#43: 0
+C 0xB27E R#44
+C 0xB280 R#45: ARG = 0
+C 0xB282 la orden...
+C 0xB285 ...R#46: empieza
+C 0xB28C R#17 = 0xAC: R#44 fijo
+C 0xB2B2 BC (el tamano) a la pila
+C 0xB2B3 A (la pagina) a la pila
+C 0xB2B4 que acabe la orden de antes
+C 0xB2B8 R#17 = 0x24: R#36 en adelante, con autoincremento
+C 0xB2C5 el puerto de registros indirectos
+C 0xB2C9 A = 0, B = 0
+C 0xB2CB DX = D * 2 (en SCREEN 7 un byte son 2 puntos)
+C 0xB2CE R#36: DX bajo
+C 0xB2D0 R#37: DX alto
+C 0xB2D2 A = la pagina
+C 0xB2D3 R#38: DY = E
+C 0xB2D5 R#39: la pagina
+C 0xB2D7 DE = el tamano
+C 0xB2D9 NX = D * 2
+C 0xB2DC R#40
+C 0xB2DE R#41
+C 0xB2E0 R#42: NY = E
+C 0xB2E2 R#43: 0
+C 0xB2E4 el primer byte...
+C 0xB2E6 ...R#44
+C 0xB2E8 R#45: ARG = 0
+C 0xB2EA la orden (LMMC con su operacion)...
+C 0xB2ED ...R#46: empieza
+C 0xB2F4 R#17 = 0xAC: R#44 fijo para los demas
+C 0xB2FC R#15 = 2...
+C 0xB300 ...para leer S#2 (TR: listo para otro byte)
+C 0xB380 BC (el tamano) a la pila
+C 0xB381 que acabe la orden de antes
+C 0xB38B R#17...
+C 0xB392 el puerto de registros indirectos
+C 0xB396 A = 0, B = 0
+C 0xB398 SX = D * 2
+C 0xB39B R#32: SX bajo
+C 0xB39D R#33: SX alto
+C 0xB39F R#34: SY = E
+C 0xB3A1 la pagina de origen...
+C 0xB3A4 ...R#35
+C 0xB3A7 DX = H * 2
+C 0xB3AA R#36: DX bajo
+C 0xB3AC R#37: DX alto
+C 0xB3AE R#38: DY = L
+C 0xB3B0 la pagina de destino...
+C 0xB3B3 ...R#39
+C 0xB3B5 DE = el tamano
+C 0xB3B7 NX = D * 2
+C 0xB3BA R#40
+C 0xB3BC R#41
+C 0xB3BE R#42: NY = E
+C 0xB3C0 R#43: 0
+C 0xB3C2 R#44: 0
+C 0xB3C4 el ARG (la direccion)...
+C 0xB3C7 ...R#45
+C 0xB3CC R#46: la orden, que empieza
+C 0xB3D0 A (la orden) y BC a la pila
+C 0xB3D2 que acabe la orden de antes
+C 0xB3D6 R#17 = 0x24: R#36 en adelante
+C 0xB3E2 el puerto de registros indirectos
+C 0xB3E7 B = la X de partida
+C 0xB3E8 DX = H * 2
+C 0xB3EB R#36
+C 0xB3ED R#37
+C 0xB3F0 R#38: DY = L
+C 0xB3F2 R#39: 0
+C 0xB3F4 la X de partida...
+C 0xB3F5 ...- la de llegada: el largo en X
+C 0xB3F6 hacia la izquierda (bit 2 de ARG) si sale positivo
+C 0xB3FB si no, hacia la derecha...
+C 0xB3FD ...y el largo en positivo
+C 0xB447 A (el color) a la pila
+C 0xB448 que acabe la orden de antes
+C 0xB44C R#17 = 0x24: R#36 en adelante, con autoincremento
+C 0xB459 el puerto de registros indirectos
+C 0xB45D A = 0, B = 0
+C 0xB45F DX = D * 2
+C 0xB462 R#36
+C 0xB464 R#37
+C 0xB466 A = la pagina
+C 0xB467 R#38: DY = E
+C 0xB469 R#39
+C 0xB46B DE = el tamano
+C 0xB46D NX = D * 2
+C 0xB470 R#40
+C 0xB472 R#41
+C 0xB474 R#42: NY = E
+C 0xB476 R#43: 0
+C 0xB478 el color...
+C 0xB479 ...R#44
+C 0xB47B ARG...
+C 0xB47E ...R#45
+C 0xB480 R#46: la orden (L), que empieza
+C 0xB56A B = la pagina
+C 0xB56B 0x50 | C: la orden
+C 0xB56F a la pila
+C 0xB570 que acabe la orden de antes
+C 0xB574 R#17 = 0x24
+C 0xB580 el puerto de registros indirectos
+C 0xB584 R#36: E
+C 0xB586 R#37: D
+C 0xB588 R#38: L
+C 0xB58A R#39: H
+C 0xB58C R#17 = 0x2C: R#44 en adelante
+C 0xB599 el puerto de registros indirectos
+C 0xB59D H = la pagina, L = la orden
+C 0xB59E R#44: la pagina
+C 0xB5A1 R#45: 0
+C 0xB5A3 R#46: la orden, que empieza
+C 0xB5BB registro 15 del PSG: que mando
+C 0xB5BD registro 14...
+C 0xB5BF ...lo que llega del mando
+C 0xB5C1 BC = 0x00nn
+C 0xB5C3 la tabla de las 16 direcciones (0948)
+C 0xB5C8 a 1: pulsado
+C 0xB5C9 las 4 direcciones
+C 0xB5CC HL = tabla + las direcciones
+C 0xB5CE se recuperan HL y BC
+D 0xAF46 0xAF66 paleta (cartucho) Paleta de partida: 16 colores, 2 bytes cada uno (0RRR0BBB, 00000GGG) para el puerto 0x9A
+L 0xB028 pon_paleta R#8 = 0x2A (VRAM de 64 KB, sprites apagados) y la paleta de partida (AF46)
+C 0xB042 los 16 colores por el puerto 0x9A
+L 0xB053 pon_screen7 R#0 = 0x0A (G6, SCREEN 7), pantalla encendida y la interrupcion (en el cartucho SIN LLAMAR; en el disco la nombra A5A3)
+L 0xB073 pon_screen8 R#0 = 0x0E (G7, SCREEN 8), pantalla encendida y la interrupcion (en el cartucho SIN LLAMAR; en el disco la nombra 647A)
+B 0xB093 ===== La interrupcion: 0x0038 (la RAM en la pagina 0) y H.TIMI saltan aqui =====
+L 0xB093 interrupcion Lee S#0 (o S#15 si hay otro puesto), corre la cadena de D20E (hasta cuatro rutinas) y cuenta 0..16
+C 0xB097 R#15 que hay puesto (FFEE)
+C 0xB09B 0: lee S#0 directamente
+C 0xB0A0 si no, pasa a S#0, lo lee y deja R#15 como estaba
+C 0xB0C7 la cadena de la interrupcion: hasta cuatro `call` (D20E)
+C 0xB0CA la cuenta de 0 a 16 de B0E1
+C 0xB0DF la salida: la de un gancho de la BIOS no vuelve a la BIOS
+D 0xB0E1 0xB0E2 cuenta_17 (cartucho) Cuenta de 0 a 16 que la interrupcion pasa cada cuadro
+L 0xB0E2 cadena_pon Pone la rutina HL en la ranura A (0-3) de la cadena de la interrupcion: `call HL / di` en D20E + 4*A
+L 0xB0F8 cadena_quita Vacia la ranura A (0-3) de la cadena de la interrupcion (4 nops)
+L 0xB10F interrupcion_on El gancho (0x0038 y H.TIMI a B093) y el bit IE0 de R#1: la interrupcion de cuadro encendida; ei
+L 0xB13B interrupcion_off IE1 (R#0) e IE0 (R#1) apagados: ninguna interrupcion del VDP
+L 0xB165 pon_color Color C (0x54 + n) de la paleta = la entrada A de la paleta de partida (AF46)  (SIN LLAMAR)
+L 0xB190 vram_lee_dir Direccion de VRAM para LEER: A = bloque de 16 KB, HL = direccion (R#14 y puerto 0x99)
+L 0xB19A vram_escribe_dir Direccion de VRAM para ESCRIBIR: A = 0x40 | bloque de 16 KB, HL = direccion (R#14 y puerto 0x99)
+L 0xB1C9 espera_vdp Espera a que acabe la orden del VDP en marcha (S#2 bit 0, CE) y deja R#15 en 0
+L 0xB1FA borra_pagina1 HMMV de toda la pagina 1 con el byte A (SIN LLAMAR)
+L 0xB201 borra_pagina0 HMMV de toda la pagina 0 con el byte A (512 x 212 = 0x200 x 0xD4)
+C 0xB20E R#36 en adelante, con autoincremento (R#17 = 0x24)
+C 0xB232 HMMV
+L 0xB239 hmmc_lento HMMC con la orden 0xF0 (A = 1: R#45 = 1, el otro sentido) desde HL: B x C puntos a (D, E)
+L 0xB243 hmmc Orden HMMC (0xF0): manda los bytes de HL a la pantalla, un rectangulo de B x C en X = D * 2, Y = E
+C 0xB263 DX = D * 2 (en SCREEN 7 un byte son 2 puntos)
+C 0xB27C el primer byte va en R#44
+C 0xB287 los demas por el puerto 0x9B (R#44 sin autoincremento)
+C 0xB29A C filas de B bytes
+L 0xB2A2 lmmc_op LMMC con la operacion logica A (0xB0 | op): los bytes de HL a la pantalla, punto a punto (SIN LLAMAR)
+L 0xB2B2 lmmc (cartucho) LMMC: manda los bytes de HL a la pantalla esperando a que el VDP pida cada uno (S#2 TR)
+C 0xB304 parchea el `in a,(n)` con el puerto de estado (D202)
+L 0xB323 lmmm_op_00 LMMM (0x90 | op) copia con operacion logica, DIX = 0, DIY = 1 (SIN LLAMAR)
+L 0xB32B lmmm_op_10 LMMM (0x90 | op), DIX = 1, DIY = 0 (SIN LLAMAR)
+L 0xB333 lmmm_op_11 LMMM (0x90 | op), DIX = 1, DIY = 1 (SIN LLAMAR)
+L 0xB33B lmmm_op_0 LMMM (0x90 | op), DIX = 0, DIY = 0 (SIN LLAMAR)
+L 0xB343 hmmm_01 HMMM (0xD0) copia un rectangulo de VRAM a VRAM: de (D, E) a (H, L), tamano B x C, hacia la izquierda y abajo
+L 0xB353 hmmm_11 HMMM (0xD0) hacia la izquierda y arriba
+L 0xB363 hmmm_00 HMMM (0xD0) hacia la derecha y abajo (SIN LLAMAR)
+L 0xB372 hmmm HMMM (0xD0) copia un rectangulo de VRAM a VRAM (hacia la derecha y arriba): origen (D, E), destino (H, L), tamano B x C
+C 0xB385 R#32 en adelante: SX, SY, DX, DY, NX, NY
+C 0xB3C9 la orden
+L 0xB3D0 linea Orden LINE (0x70 | op en A): de (H, L) a (D, E) con el color de la pila
+L 0xB43D hmmv_atras HMMV (0x0C... A = 1: sentido al reves) (de prog:B444)
+L 0xB444 hmmv HMMV: rellena un rectangulo B x C en (D * 2, E) con el byte L
+L 0xB483 pantalla_on R#1 bit 6 (BL): la pantalla encendida
+L 0xB49C pantalla_off R#1 bit 6 a 0: la pantalla apagada
+L 0xB4B5 expande_byte (cartucho) El byte C (2 bits por pasada) a 4 bytes en HL: el bit alto de cada pareja pone D, el bajo E
+L 0xB4C7 expande_byte_or Como expande_byte pero sumando (or) a lo que ya hay en HL
+L 0xB4D9 expande (cartucho) Expande A bytes desde BC a HL (4 por cada uno) con expande_byte
+L 0xB4E8 expande_or Expande A bytes desde BC a HL sumando a lo que hay (expande_byte_or)
+D 0xB4F7 0xB4FE expande_hueco Bytes sin uso entre rutinas
+L 0xB4FE lee_fila Lee la fila C del teclado (PPI: puerto 0xAA la fila, 0xA9 lo que hay; bit a 0 = pulsada)
+L 0xB50A pinta_4planos Monta un dibujo de 4 planos (bit 7, 4, 5, 6 -> colores 8, 1, 2, 4) desde HL (SIN LLAMAR)
+L 0xB53F pinta_3planos Monta un dibujo de 3 planos (colores 1, 2, 4) desde HL a 4 bits por punto
+L 0xB56A vram_bloque_lee Orden de 0x50 | C (POINT?): lee un dato de VRAM en (DE, HL) por R#36-39 y R#44-45 (SIN LLAMAR)
+B 0xB5A7 ===== Teclado y mandos =====
+L 0xB5A7 mando_direccion La palanca del mando A (A = 1) o B (A = 2): 0 nada, 1-8 las direcciones como GTSTCK (tabla B5D2)
+C 0xB5AA el registro 7 del PSG: el puerto B de salida, el A de entrada
+C 0xB5B4 registro 15: el mando 2 (bit 6)
+C 0xB5B9 o el 1
+C 0xB5C6 registro 14: lo que hay en el puerto del mando
+C 0xB5CD de los 4 bits de direccion a 0-8
+D 0xB5D2 0xB5E2 mando_tabla Los 16 valores de los 4 bits de direccion del mando (arriba, abajo, izquierda, derecha) en 0-8 como GTSTCK (1 arriba, 3 derecha, 5 abajo, 7 izquierda)
+L 0xB5E2 mando_boton El boton 1 del mando A (A = 1) o B (A = 2): 0 suelto, 0xFF pulsado
+L 0xB604 psg_puerto Registro 7 del PSG con el puerto A de entrada y el B de salida (bit 7 a 1)
+L 0xB613 tecla_clic_off Puerto 0xAA bit 7 a 1: el clic del teclado (SIN LLAMAR)
+L 0xB61E tecla_clic_on Puerto 0xAA bit 7 a 0 (SIN LLAMAR)
+L 0xAB0B tecla_alguna L = 1 si hay algo pulsado (cursores, espacio, mando...), 0 si no
+L 0xAB19 direccion_nueva La direccion pulsada (AB18 la de antes): 0 si es la misma que el cuadro anterior; arriba y abajo cambiadas (1 <-> 4)
+D 0xAB18 0xAB19 direccion_antes La direccion del cuadro anterior (direccion_nueva)
+L 0xAB46 direccion_pulsada El codigo de la tecla pulsada (0 nada): 1 disparo, 2 izquierda, 3 derecha, 4 arriba, 5 abajo, 6 ESC (cursores, teclado numerico, espacio y los dos mandos); la primera que encuentre
+L 0xAB6E boton_disparo L = 1 si el boton 1 del mando A o del B, o el espacio (fila 8 bit 0); 0 si nada
+C 0xAB7E fila 8 bit 0: espacio
+L 0xAB89 tecla_2 L = 2 si el 4 del teclado numerico (fila 9 bit 7) o el cursor izquierda (fila 8 bit 4)
+L 0xAB9E tecla_3 L = 3 si el 6 del teclado numerico (fila 10 bit 1) o el cursor derecha (fila 8 bit 7)
+L 0xABB3 tecla_4 L = 4 si el cursor arriba (fila 8 bit 5) o el 5 del teclado numerico (fila 10 bit 0)
+L 0xABC8 tecla_5 L = 5 si el 8 del teclado numerico (fila 10 bit 3) o el cursor abajo (fila 8 bit 6)
+L 0xABDD tecla_6 L = 6 si ESC (fila 7 bit 2)
+L 0xABEA mando_dir La palanca del mando A o, si no, la del B, pasada a codigo del juego por la tabla AC08 (arriba 5, derecha 3, abajo 4, izquierda 2; las diagonales 0)
+D 0xAC08 0xAC11 mando_a_tecla De la palanca (0-8 como GTSTCK) al codigo del juego: 0, 5 (arriba), 0, 3 (derecha), 0, 4 (abajo), 0, 2 (izquierda), 0
+L 0xAC11 tecla_arriba_abajo L = 5 si el cursor arriba (fila 8 bit 5), 1 si el cursor abajo (bit 6), 0 si ninguno
+L 0xAC29 tecla_4b L = 4 si el 2 del teclado numerico (fila 9 bit 5) o el cursor arriba (fila 8 bit 5): en los menus el 2 numerico hace de arriba
+L 0xAC3E direccion_nueva_b Como direccion_nueva (AB19) con la otra lista de teclas (AC6B)
+L 0xAC6B direccion_pulsada_b Como direccion_pulsada (AB46) con tecla_4b (2 numerico o arriba) en lugar de tecla_4 (5 numerico o arriba)
+B 0xAC93 ===== Restos de una proteccion de disquete (nadie lo llama): la misma firma "HPR-0006" en el byte 0xF0 de un sector que la de los disquetes de la Konami Game Collection =====
+L 0xAC93 disco_original (cartucho) Comprueba el disquete: si no es el original se cuelga para siempre (ACCF). sin llamar en el cartucho; en el disco la nombra 7418 (ni AC93/ACA0 ni AF43/8DB8 aparecen fuera de AC93-8BAE). Es la rutina de la Konami Game Collection (KGC1 CD97) instruccion por instruccion; cambian el sector (41/14), la suma (0xE9/0x0A), el bufer (AD43/8000) y la marca inicial (0 aqui, 0xC3 alli: aqui un sector 41 que se lee sin error NO pasa)
+L 0xACD2 disco_error El gancho de errores durante la lectura: con error 4 u 8 busca a mano el sector con la marca (suma de 512 bytes = 0xE9) en lo leido y mira si lleva "HPR-0006" 0xF0 bytes mas alla. Marca AF43 = 0xFF si si
+C 0xACE7 (cartucho) si no, lo busca entre 0xD000 y 0xFFFF: cada 0xE5
+L 0xAD0D suma_512 Suma de los 512 bytes de HL (en A)
+L 0xAD1B disco_marca Compara los 8 bytes de HL + 0xF0 con "HPR-0006": AF43 = 0xFF si estan
+D 0xAD3B 0xAD43 marca_disco "HPR-0006": la marca del disquete original (prog:AD1B)
+D 0xAD43 0xAF43 disco_dta El sector leido del disco (DTA, 512 bytes)
+D 0xAF43 0xAF4C disco_vars (cartucho) AF43 = 0xFF si el disquete es el original; 8DB8 la direccion del gancho de errores (ACD2); 8DBE la cancion
+L 0xBA26 wrtpsg_ram WRTPSG en la RAM de la pagina 0: registro A del PSG = E
+L 0xBA2E rdpsg_ram RDPSG en la RAM de la pagina 0: A = registro A del PSG
+B 0xA9D6 ===== La biblioteca del compilador de C: cadenas, enteros largos, comparar, multiplicar, dividir, rand, switch =====
+L 0xA9D6 c_strlen strlen(HL): la longitud de la cadena acabada en 0, en HL
+L 0xA9E8 c_strcat strcat(HL, DE): anade la cadena DE al final de la HL; vuelve HL
+D 0xA9FE 0xAA02 c_hueco Bytes sin uso entre rutinas de la biblioteca
+L 0xAA02 c_long_suma Suma de enteros largos (32 bits): *HL += el largo que va en la pila; lo quita de la pila
+L 0xAA22 c_long_cmp Compara los dos enteros largos (32 bits, con signo) de la pila; los quita y vuelve con las banderas (C si el primero es menor)
+L 0xAA34 c_long_ucmp Compara los dos enteros largos (32 bits, sin signo) de la pila; los quita y vuelve con las banderas
+C 0xAA49 vuelve a quien llamo (su direccion, sacada de la pila, en HL)
+L 0xAA4A c_long_cmp4 Compara 4 bytes de DE y HL de arriba abajo (el mas alto primero)
+L 0xAA5C c_cmp_bc Compara HL con BC con signo: C si HL < BC
+L 0xAA6A c_cmp Compara HL con DE con signo: C si HL < DE, Z si iguales
+L 0xAA78 c_div Division con signo: HL = HL / DE y DE = HL % DE
+L 0xAA93 c_abs HL = |HL|
+L 0xAA96 c_neg HL = -HL
+L 0xAA9E c_udiv Division sin signo: HL = HL / DE, DE = el resto
+L 0xAABF c_mul Multiplicacion: HL = HL * DE (16 bits)
+L 0xAAD3 c_pon_arg6 Guarda HL en la pila, 6 bytes por encima (un argumento de la funcion)
+L 0xAAD9 c_pon_arg4 Guarda HL en la pila, 4 bytes por encima
+L 0xAADF c_pon_arg Guarda HL en la pila a la distancia que va en la palabra detras del call
+L 0xAAEC c_lee_arg8 HL = la palabra de la pila 8 bytes por encima (un argumento)
+L 0xAAF2 c_lee_arg6 HL = la palabra de la pila 6 bytes por encima
+L 0xAAF8 c_lee_arg4 HL = la palabra de la pila 4 bytes por encima
+L 0xAAFE c_lee_arg HL = la palabra de la pila a la distancia que va detras del call
+L 0xBAFD c_rand (cartucho) rand(HL): un numero de 0 a HL - 1. La semilla (BB19) se mezcla con el registro R del Z80 (que corre con cada instruccion) y se divide por HL
+C 0xBB05 (cartucho) R: cambia con cada instruccion ejecutada, asi que depende de cuanto se ha tardado
+C 0xBB14 el resto de dividir por HL
+D 0xBB19 0xBB1D c_rand_semilla La semilla de rand (dos palabras)
+L 0xBB1D c_and HL = HL & DE
+L 0xBB24 c_or HL = HL | DE
+L 0xBB2B c_mul32 Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja)
+L 0xBB43 c_udiv_de Division sin signo: HL = DE / HL, DE = el resto
+L 0xBB5E c_eq HL = 1 si HL == DE, 0 si no
+L 0xBB67 c_ne HL = 1 si HL != DE, 0 si no
+L 0xBB71 c_uge HL = 1 si HL >= DE (sin signo), 0 si no
+L 0xBB7B c_ule HL = 1 si HL <= DE (sin signo), 0 si no
+L 0xBB85 c_switch El switch de C: salta al caso L (0, 1, ...) de la tabla de palabras pegada detras del call; si no lo hay (0000), sigue detras de la tabla
+L 0xBB9B c_strcpy strcpy(HL, DE): copia la cadena DE (con su 0) en HL
+B 0x8A54 ===== main: presentacion, demostracion y records en bucle; eleccion de ronda y fase; la partida =====
+L 0x8A54 main (cartucho) El programa en C: presentacion -> demostracion -> records hasta que se pulsa algo; luego elegir ronda y fase y jugar fase tras fase (25 lineas cada una) con 3 vidas
+C 0x8A54 ensenar la siguiente: si
+C 0x8A5A ronda 0
+C 0x8A60 primera vez
+C 0x8A66 (una funcion vacia)
+C 0x8A69 estado 0: la presentacion
+C 0x8A6F el guion de demostracion: el de la ronda (0 o 1)
+C 0x8A82 o uno al azar
+C 0x8A92 la presentacion (A115): 1 si se pulsa algo
+C 0x8AA3 la demostracion: el guion 8662 + 500 * n
+C 0x8AAD la demostracion (9B72): 1 si se pulsa algo
+C 0x8AC2 la tabla de records (sin nombre nuevo)
+C 0x8AC5 y otro guion al azar
+C 0x8ACF la pantalla de eleccion: ronda * 10 + fase
+C 0x8AD5 ronda = lo elegido / 10
+C 0x8AE1 fase = lo elegido % 10
+C 0x8AEB 3 vidas
+C 0x8AF1 fase nueva
+C 0x8AF7 el guion que se graba: el de la ronda 0 o el del 1 (los 1-5 comparten)
+C 0x8B0F estado 1: jugando
+C 0x8B15 filas de basura de la fase: 84BE[ronda]
+C 0x8B24 espera por fila: 84D2[fase]
+C 0x8B33 lineas a hacer: 84E6[fase] (25 siempre)
+C 0x8B54 las 4 cuentas de jugadas (1, 2, 3 y 4 lineas) a 0
+C 0x8B73 la primera pieza siguiente: rand(7)
+C 0x8B7C con un giro al azar: rand(4)
+C 0x8B88 la pantalla de la partida y la fase
+C 0x8B92 lineas que faltan
+C 0x8B9C ronda y fase
+C 0x8BA2 vidas
+C 0x8BAC el pozo vacio y, si la fase es nueva, las filas de basura
+C 0x8BB8 el marco del pozo
+C 0x8BC2 empieza a grabar el guion: ronda, fase y basura
+C 0x8BC5 pieza nueva: la siguiente pasa a ser la de ahora
+C 0x8BE4 el numero de la pieza (y su giro) al guion
+C 0x8C2A X = 3, Y = 4: arriba en el centro
+C 0x8C36 la siguiente: rand(7) con giro rand(4)
+C 0x8C48 pinta la pieza (color pieza + 1)
+C 0x8C6A (cartucho) cabe?
+C 0x8C97 (cartucho) no cabe: la pieza posada en la salida = fin de la fase
+C 0x8CA2 (cartucho) no cabe: parpadea (borrar, color 7, borrar, color) y se acaba
+C 0x8D45 estado 2
+C 0x8D4E ensena (o no) la siguiente
+C 0x8D5D el bucle de una pieza: hasta que se posa
+C 0x8D65 la primera vez no se espera
+C 0x8D7C el reloj a 0: la fila se espera hasta 9FB2
+C 0x8D82 mientras no pase la espera de la fila
+C 0x8D97 la espera de la repeticion de tecla
+C 0x8DA6 la tecla nueva (0 si es la misma que antes)
+C 0x8DD8 1 (arriba): girar
+C 0x8DFC repeticion = espera / 50
+C 0x8E0B 2 (izquierda): mover -1
+C 0x8E43 3 (derecha): mover +1
+C 0x8E7B 4 (espacio): dejar caer hasta abajo
+C 0x8E8F las filas de caida, a Y y a los puntos
+C 0x8E9E "D" al guion
+C 0x8EAB posada
+C 0x8EB1 espera a que se suelte
+C 0x8EBE 5 (abajo): ensenar u ocultar la siguiente
+C 0x8EEF 6 (ESC): la pausa (6237) hasta que se suelte y se pulse algo
+C 0x8F0E y sigue (6274)
+C 0x8F14 paso la espera: una fila abajo (92A4: 1 si ya no puede, posada)
+C 0x8F3D Y + 1
+C 0x8F47 posada: las lineas completas (95C4)
+C 0x8F51 cuenta la jugada de n lineas
+C 0x8F61 lineas hechas + n y las que faltan en pantalla
+C 0x8F6F posada con Y < 4 (en la salida): fin de la fase
+C 0x8F81 si quedan lineas y no es el fin, otra pieza
+C 0x8F98 fin de la fase: la siguiente, borrada
+C 0x8FA7 borra el pozo
+C 0x8FAA "X": fin del guion
+C 0x8FB7 fase superada (lineas hechas >= 25)?
+C 0x8FC4 si: el resumen de la fase (6DC4) con las cuentas de jugadas
+C 0x8FDD fase + 1
+C 0x8FE8 pasada la 9: el final de la ronda (6391), fase 0 y ronda + 1 (hasta la 5)
+C 0x9018 si no, la fase parpadea en el marcador y sigue
+C 0x907B no superada: una vida menos, parpadeando
+C 0x90D7 y el resumen
+C 0x90F6 espera a que no haya nada pulsado
+C 0x90FE quedan vidas: la fase otra vez
+C 0x9106 sin vidas: GAME OVER (6134)
+C 0x910D y la tabla de records con la ronda y la fase (para meter nombre)
+C 0x9113 espera a que se pulse algo y vuelve a la presentacion
+D 0x911E 0x9122 guion_d_x "D" (dejar caer) y "X" (fin) para el guion de la demostracion
+L 0x9122 pinta_siguiente Pinta (o borra, HL = 0) la pieza siguiente DE con el giro BC en su recuadro (6708)
+L 0x9152 mover (cartucho) Mueve la pieza HL (giro DE, X BC, Y arg) DX = arg2 columnas si cabe: borra, mueve, pinta, sonido 2 y "L"/"R" al guion; vuelve la X
+D 0x91FF 0x9203 guion_l_r "L" y "R" para el guion
+L 0x9203 dejar_caer Busca cuantas filas puede bajar la pieza (9426 fila a fila), sonido 3, la borra, la fija abajo (94E3) y vuelve las filas bajadas
+L 0x92A4 bajar (cartucho) Baja la pieza una fila si cabe ("+" al guion) y vuelve 0; si no, la fija en el pozo (94E3), "S" al guion y vuelve 1 (posada)
+D 0x9372 0x9376 guion_s_mas "S" (posada) y "+" (una fila abajo) para el guion
+L 0x9376 girar (cartucho) Gira la pieza HL (giro DE + 1, de 3 a 0) si cabe en X BC, Y arg: borra, pinta, sonido 1 y "T" al guion; vuelve el giro
+D 0x9424 0x9426 guion_t "T" (girar) para el guion
+L 0x9426 cabe (cartucho) 1 si la pieza (dibujo de 4 x 4 en DE) cabe en X = BC, Y = arg: cada cuadro dentro del pozo (0-9, 0-0x17) y en una casilla vacia de 9DB0
+C 0x9466 un cuadro del dibujo
+C 0x9472 fuera por arriba?
+C 0x9488 por abajo (0x17)?
+C 0x9491 por la izquierda?
+C 0x949F por la derecha (9)?
+C 0x94A8 la casilla del pozo: 9DB0 + 10 * fila + columna
+L 0x94E3 fija Escribe la pieza (pieza + 1) en las casillas del pozo 9DB0 y repinta sus filas (9802)
+D 0x9DB0 0x9EA0 pozo El pozo: 24 filas (0-0x17) de 10 casillas; 0 vacia, 1-7 el color (la pieza + 1, o uno al azar en la basura). Se juega de la fila 4 a la 0x17
+L 0x957E espera Espera ocupada: cuenta un entero largo hasta HL * 100 (no mira el reloj: el tiempo depende del Z80)
+C 0x9595 HL * 100: (HL*4) + (HL*32) + (HL*64)
+L 0x95C4 lineas Busca las filas completas (de la 4 a la 0x17), las hace parpadear (colores 7 y 1, dos veces, sonido 4), las quita bajando lo de encima y vuelve cuantas eran
+C 0x95E1 cuenta las casillas llenas de la fila
+C 0x9606 las 10: fila completa, se apunta en la pila
+C 0x9635 parpadeo: color 7
+C 0x964F color 1
+C 0x9697 (cartucho) cada fila completa: todo lo de encima baja una (9DA6 = la fila de arriba)
+C 0x9702 repinta el pozo de la fila 4 hacia abajo
+L 0x9720 parpadea_filas Pinta del color BC las HL filas cuya lista va en DE (para el parpadeo de las lineas)
+L 0x978C llena_pozo Llena el pozo (filas 2 a 0x17) con el color HL y lo repinta: el fin de una vida (2) y el borrado (0)
+L 0x97E8 pinta_pieza Pinta la pieza (dibujo BC) en la casilla X = HL, Y = DE del pozo con el color del argumento (0 la borra): en pantalla X + 2, Y - 1
+L 0x9802 repinta Repinta las filas HL a DE del pozo (desde la direccion BC), recortadas a 0-0x15 de la pantalla
+L 0x9846 guion_empieza Empieza a grabar el guion de demostracion de la ronda HL (el 0 o el 1): ronda y fase en cifras, las filas de basura casilla a casilla y "N"
+C 0x9871 la cifra de la ronda
+C 0x9888 la de la fase
+C 0x9896 desde la primera fila de basura (0x17 - 84BE[ronda])
+C 0x98DA (cartucho) cada casilla en cifra (0 vacia, 1-7 color)
+C 0x9912 fin de la cadena
+C 0x9925 y "N"
+D 0x9932 0x9934 guion_n "N": fin de la cabecera del guion
+L 0x9934 guion_anade (cartucho) Anade el texto HL al guion de demostracion de la ronda DE (0 o 1; -1 ninguno) si cabe (500 bytes cada guion). Asi la demostracion pasa a ser la ultima partida jugada
+C 0x996D (cartucho) cabe: longitud + BC < 500
+C 0x99AC strcat
+L 0x99B7 pozo_nuevo (cartucho) El pozo de la fase: si es nueva (DE = 1), HL filas de basura abajo, cada una con 3 a 7 casillas al azar de color al azar; si no (una fase superada), el pozo que quedo al acabar la anterior (copia en 9EA0)
+C 0x99D7 casillas de la fila: rand(5) + 3
+C 0x99E3 de la columna 9 a la 0
+C 0x9A12 si quedan mas casillas que columnas, a la fuerza; si no, a cara o cruz
+C 0x9A2A color: rand(7) + 1
+C 0x9A64 fase seguida: busca la primera fila no vacia de la copia
+C 0x9ABA y la copia al pozo
+L 0x9B24 pozo_guarda Copia el pozo (filas 4 a 0x17) en 9EA0: lo que se repone al empezar la fase siguiente
+D 0x9EA0 0x9F90 pozo_copia La copia del pozo al acabar una fase (pozo_guarda), 24 filas de 10
+L 0x9B72 demostracion (cartucho) Juega el guion HL: ronda, fase y basura de la cabecera; luego cada letra con las mismas rutinas del juego (T girar, L/R mover, D dejar caer, + bajar, S fijar, cifras pieza nueva, N repintar, X fin). Para y vuelve 1 si se pulsa algo
+C 0x9B7B el pozo vacio
+C 0x9B88 la cifra de la ronda
+C 0x9B98 la de la fase
+C 0x9BA9 ronda y fase en pantalla
+C 0x9BC2 la basura de la cabecera, hasta la N
+C 0x9C17 una letra del guion
+C 0x9C4E T: girar
+C 0x9C6F L: mover a la izquierda
+C 0x9C95 R: a la derecha
+C 0x9CBB D: dejar caer
+C 0x9CDC +: bajar una fila
+C 0x9D01 0 o X: fin
+C 0x9D07 S: fijar
+C 0x9D2E N: repinta el pozo
+C 0x9D3F una cifra: pieza nueva (y la siguiente cifra, su giro) en X 3, Y 4
+C 0x9D87 entre letra y letra: una espera (6) y mira el teclado
+C 0x9D99 las lineas completas, como en la partida
+C 0x9DAB una tecla: corta (6236)
+L 0xBA4A vram_a_c000 (cartucho) Copia 4 KB de la VRAM (bloque A - 1, de 16 en 16 lineas) a 0xC000 (en el cartucho SIN LLAMAR; en el disco la nombra BA77)
+D 0xB802 0xB848 letra_vars Argumentos de letra_pinta (B802 texto, B804 posicion, B806 color) y huecos
+L 0xB848 letra_pinta Pinta la letra de (pila) en la posicion DE con el color HL: la copia de la fuente escondida en la VRAM (Y 0xDC o 0xE4) a un sitio de trabajo (F8D4), le cambia el color (HMMV con operacion) y la pone en DE (8 x 8)
+C 0xB856 de 0x20 a 0x3F: fila 0xDC de la fuente
+C 0xB866 de 0x40 en adelante: fila 0xE4
+C 0xB881 a la zona de trabajo
+C 0xB88F el color: HMMV con la operacion logica 1 (AND)
+C 0xB89C a la pantalla
+L 0xB8A0 letra_pinta7 Como letra_pinta, con letras de 7 puntos de ancho
+L 0xB8F9 pinta_bloque Pinta el bloque L (los cuadros de 8 x 8 de las piezas, guardados en la fila 0xD4 de la VRAM) en la posicion DE: HMMM
+L 0xB95A fuente_letras B letras de 8 bytes desde DE a la VRAM en HL, expandidas a 4 bits por punto
+D 0xB99C 0xB99E reloj_var El reloj del juego: +9 por cuadro; la partida espera a que llegue a la espera por fila (9FB2)
+D 0x6043 0x6061 numero_buffer La cifra en texto que pintan los marcadores (6043, 30 bytes)
+L 0x6061 espera_o_tecla Espera HL * 100 vueltas; vuelve 1 en cuanto se pulsa algo, 0 si no
+L 0x60C3 espera_vueltas Espera HL * 100 vueltas (sin mirar el teclado)
+D 0x6110 0x6134 musica_vars (cartucho) Variables de la musica: 6128 la pantalla puesta (0x24 la de partida), 612A la cancion elegida, 9424 la tabla de entradas del motor (1000, 1003, 1006)
+B 0x6134 ===== Pantallas de la partida: GAME OVER, pausa, efectos, marcadores, final de ronda =====
+L 0x6134 game_over GAME OVER: ventanas en el centro y las letras de "GAME  OVER" saliendo una a una con colores que cambian, hasta que se pulse algo o pasen 30 esperas
+C 0x615B una ventana de color 10
+C 0x6170 otra dentro, de color 11
+C 0x6185 6 vueltas de 5 colores
+C 0x61DA el texto
+C 0x61F3 el texto ya fijo
+C 0x6205 30 esperas o una tecla
+L 0x6237 pausa La pausa (ESC): una ventana con "PAUSE"
+L 0x6274 pausa_fin Cierra la ventana de la pausa
+L 0x62F6 marcador_lineas Pinta las lineas que faltan (DE - HL; 0 si se pasa) en el marcador
+L 0x6481 marcador_vidas Pinta las vidas (HL)
+L 0x6513 marcador_ronda Pinta la ronda (HL) y la fase (DE)
+L 0x65B1 pantalla_partida (cartucho) Pone la pantalla de la partida (si no estaba: imagen B7B9 y paleta 9B9F) y el marcador
+L 0x6601 texto Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL: letras de 8 puntos (B848)
+L 0x665B texto7 Pinta la cadena DE con letras de 7 puntos (B8A0)
+L 0x66B5 texto_fino Pinta la cadena DE en la posicion en puntos (de la pila) con el color HL
+L 0x6708 pinta_dibujo Pinta un dibujo de 4 x 4 (BC) de bloques HL en la casilla (DE, pila); con -1 en las dos, en el recuadro de la siguiente
+L 0x6830 itoa Escribe el numero HL en la cadena DE (en base BC, con A040) y la devuelve
+L 0x6856 pinta_filas Pinta las filas del pozo de HL a DE desde BC: un bloque por casilla
+L 0x6864 pinta_filas2 Como pinta_filas con los argumentos en otro orden
+L 0x6904 ventana_abre Abre una ventana de color HL en (DE, Y) de ancho y alto en casillas (pila): guarda el fondo (6AE9) y la dibuja creciendo desde el centro
+L 0x6ABB rectangulo HMMV: rellena un rectangulo con el color HL (argumentos en la pila)
+L 0x6AE9 fondo_guarda Copia (HMMM) un rectangulo de la pantalla a la zona escondida
+L 0x6B10 fondo_pon Copia (HMMM) un rectangulo de la zona escondida a la pantalla
+L 0x6B37 ventana_cierra Cierra una ventana encogiendola hasta el centro y reponiendo el fondo guardado
+D 0x6CB8 0x6DC0 vars_pantallas Variables de las pantallas (esperas, ventanas, textos): 6CCE "GAME  OVER", 6CE5 "PAUSE", 6CDB sus colores...
+B 0x6DC4 ===== Resumen de la fase y puntos (10 cifras decimales) =====
+L 0x6DC4 resumen_ronda (cartucho) El resumen de la fase en una ventana: STAGE SCORE, cada jugada (1, 2, 3 y 4 lineas) por sus puntos (40, 100, 300, 4200), las caidas (DROPS), el total; lo suma a la puntuacion y espera 120 vueltas o una tecla
+C 0x6DFD ventana de color 0x22
+C 0x6E12 y otra dentro
+C 0x6E2B "STAGE SCORE"
+C 0x6E3E "SINGLE    40 *"
+C 0x6E54 jugadas de 1 linea * 40
+C 0x6E8B "DOUBLE   100 *"
+C 0x6EA2 de 2 lineas * 100
+C 0x6EDB "TRIPLE   300 *"
+C 0x6EF3 de 3 lineas * 300
+C 0x6F2F "TETRIS  4200 *"
+C 0x6F49 de 4 lineas * 4200
+C 0x6F87 (cartucho) "DROPS": las filas de caida libre, 1 punto cada una
+C 0x6FC8 "TOTAL"
+C 0x6FDF "SCORE"
+C 0x6FE9 el total de la fase
+C 0x704C a la puntuacion (71E3)
+C 0x7056 y la puntuacion en pantalla
+C 0x7076 120 esperas o una tecla
+C 0x70A8 cierra la ventana
+L 0x70C1 puntos_pinta (cartucho) Pinta la puntuacion (las 10 cifras de 940A, sin los ceros de delante) en la posicion (DE, pila) con el color HL
+L 0x7194 cuenta_pinta Pinta el numero DE (cuantas jugadas) en la fila HL del resumen, alineado a la derecha
+L 0x71E3 puntos_suma (cartucho) Suma HL a la puntuacion: 10 cifras decimales, una por palabra (940A, la mas alta primero), con acarreo cifra a cifra
+D 0x7332 0x7409 resumen_vars Variables del resumen de fase y los textos: 7346 "STAGE SCORE", 7357 "SINGLE    40 *    =", 736B DOUBLE, 737F TRIPLE, 7393 TETRIS, 73A7 "DROPS", 73BB "TOTAL", 73CF "SCORE"
+B 0x7A46 ===== La tabla de records =====
+L 0x7A46 records (cartucho) La tabla de records (10): si la puntuacion entra (cifra a cifra con las 11 de cada record), la mete en su puesto corriendo las de debajo y pide el nombre (7E88); luego la pinta. Con HL = DE = 0 solo la ensena
+C 0x7A61 (cartucho) busca el puesto: cada record
+C 0x7A84 cifra a cifra, de la mas alta
+C 0x7B06 no entra en ninguno: solo ensenarla
+C 0x7B23 corre hacia abajo los de debajo: nombre, ronda, fase y cifras
+L 0x7C85 records_pinta Pinta la tabla: "HIGH SCORE", "RANK NAME R S SCORE" y los 10 puestos con nombre, ronda (R), fase (S) y puntos
+L 0x7E1E records_fin La musica de los records y, si hay puesto nuevo, el nombre (7E88); despues "GAME OVER" hasta que acabe la musica o se pulse algo
+L 0x7E88 nombre_pide (cartucho) Pide el nombre (9 letras) para el record DE: una ventana con el abecedario (B759: A-Z . ! # $ espacio), las direcciones mueven la eleccion y el espacio pone la letra
+L 0x81A9 nombre_letra Pinta la letra elegida y mueve el cursor de la ventana del abecedario
+D 0x8294 0x8312 records_nombres Los nombres de los records: 8294 la tabla de 10 punteros y los nombres por defecto (HASEGAWA, RICHARD, EVGENI, TATYANA, BORIS, GREGOR, VLADIMIR, SVETLANA, STEPAN, MIKHAIL)
+D 0x8312 0x83F0 records_puntos Las puntuaciones de los records: 8312 el puntero y 10 de 11 cifras (la mas alta primero): 100000, 90000, 80000 ... 10000
+D 0x83F0 0x8436 records_ronda_fase 83F0 el puntero y las rondas (1 en todos) y 8406 el puntero y las fases (9 a 0) de los records
+D 0x8436 0x84BE records_textos (cartucho) Textos: "HIGH SCORE", "RANK NAME       R  S    SCORE", "GAME OVER", el abecedario del nombre (B759) y las variables del nombre
+D 0x84BE 0x84D2 basura_por_ronda (cartucho) Filas de basura al empezar cada ronda (0-5): 0, 3, 6, 8, 10, 12 (y 14, 15, 16, 17 sin uso)
+D 0x84D2 0x84E6 espera_por_fase (cartucho) Espera por fila de cada fase (0-9), en el reloj que sube 9 por cuadro: 1000, 900, 800, 700, 600, 500, 400, 300, 200, 150 (de 111 a 17 cuadros por fila)
+D 0x84E6 0x84FA lineas_por_fase (cartucho) Lineas para pasar cada fase: 25 en las 10
+D 0x84FA 0x862A piezas_dibujos (cartucho) Las piezas en rejillas de 4 x 4 (16 bytes, 1 = cuadro): O, I (2 giros), S (2), Z (2), L, J, T (4 cada una). 19 dibujos distintos
+D 0x862A 0x8662 piezas_tabla Los 28 punteros a los dibujos: pieza * 4 + giro. Orden: O, I, S, Z, L, J, T
+D 0x8662 0x8856 guion_demo0 El guion de demostracion de la ronda 0 (500 bytes): "00" ronda y fase, "N", y la partida grabada (cifras = pieza y giro; L, R, T, D, +, S); acaba en X. La partida que se juegue en la ronda 0 lo reescribe
+D 0x8856 0x8A4A guion_demo1 El guion de las rondas 1-5: "50" (ronda 5, fase 0), las 12 filas de basura en cifras, "N" y la partida; tambien lo reescribe la ultima partida
+D 0x8A4A 0x8A54 demo_str "demo .str" y un 0: el nombre del fichero del que salieron los guiones (en la version de desarrollo se leerian de disco)
+B 0xA040 ===== Numeros a texto, presentacion, final y fundidos =====
+L 0xA040 numero_texto Escribe el numero BC en el texto DE: decimal de 5 cifras (H = 0) o hexadecimal de 4 (bit 2); quita los ceros de delante (bit 0 a 0) o los junta a la izquierda (bit 1)
+L 0xA085 a_decimal Las 5 cifras decimales de HL (restando 10000, 1000, 100, 10)
+L 0xA0A3 a_hexa "0" y 4 cifras hexadecimales de HL
+L 0xA0C2 cifra (cartucho) Cuantas veces cabe DE en HL: una cifra
+L 0xA0D2 cifra_pon La cifra B en texto (0-9, A-F)
+L 0xA0E1 sin_ceros Cambia los ceros de delante por espacios (4 como mucho)
+L 0xA0F4 a_la_izquierda Quita los espacios de delante corriendo el texto
+L 0xA471 musica_estado Pregunta al motor (orden 8): por donde va la cancion (BC)
+L 0xA51E fundido_salida Para la musica y oscurece la paleta en 8 pasos hasta negro; apaga la pantalla
+L 0xA552 paleta_baja (cartucho) Baja un punto cada componente de los 16 colores de la paleta de trabajo (AF46)
+L 0xA5DD paleta_sube (cartucho) Sube un punto hacia la paleta HL cada componente de la de trabajo (AF46)
+D 0xA679 0xA835 derechos Los derechos: Academysoft-Elorg 1987, Andromeda Software, Mirrorsoft, Sphere, Bullet-Proof Software; idea de Alexey Pazhitnov, diseno y programa original de Vadim Gerasimov
+C 0xB0E2 HL = D20E + A * 4: la ranura
+C 0xB0ED `call`
+C 0xB0F1 la direccion
+C 0xB0F5 `di` detras: la siguiente vuelve con las interrupciones cerradas
+C 0xB0FB HL = D20E + A * 4
+C 0xB104 cuatro ceros: cuatro nops
+C 0xB16C el color: C - 0x54
+C 0xB173 R#16 = el color de la paleta
+C 0xB17C la entrada A de la paleta de partida
+C 0xB184 rojo y azul
+C 0xB188 verde
+C 0xA040 IX = la direccion de vuelta
+C 0xA042 BC = el numero
+C 0xA047 tres bytes en la pila: modo, destino
+C 0xA04F el modo (H)
+C 0xA052 el texto de destino
+C 0xA05B bit 2: hexadecimal
+C 0xA061 si no, decimal
+C 0xA06A el 0 del final
+C 0xA06E bit 0 a 0: ceros de delante a espacios
+C 0xA075 bit 1: a la izquierda
+C 0xA07C quita los tres bytes de la pila
+C 0xB40B el mayor de los dos lados es el largo de la linea
+C 0xB410 mas ancha que alta: NX = ancho, NY = alto, MAJ 0
+C 0xB41C MAJ = 1 (R#45 bit 0)
+C 0xB421 mas alta que ancha: al reves
+C 0xB42F los sentidos y MAJ en R#45
+C 0xB431 el color
+C 0xB437 LINE con su operacion
+C 0xB3FF DX: hacia la izquierda si hace falta (R#45 bit 2)
+C 0xB407 DY: hacia arriba (bit 3)
+C 0xAB19 L = la direccion pulsada (AB46)
+C 0xAB25 1 (espacio) y 4 (arriba) se cambian
+C 0xAB37 la misma que el cuadro de antes: 0
+C 0xAB41 nueva: se guarda
+C 0xAC3E L = la direccion pulsada (lista B, AC6B)
+C 0xAC4A 1 y 4 se cambian
+C 0xAC5C la misma que antes: 0
+C 0xAC66 nueva: se guarda
+C 0xB8F9 la X del bloque en la fila escondida: L * 8
+C 0xB8FE la Y: 0xD4
+C 0xB900 8 x 8
+C 0xB904 HMMM a DE
+C 0xB5F4 registro 15: el mando
+C 0xB5F6 registro 14: lo que llega
+C 0xB5FD bit 4: el boton 1
+C 0xB601 pulsado: 0xFF
+C 0xA9DC hasta el 0
+C 0xA9E1 la longitud: el final menos el principio
+C 0xB604 el registro 7 del PSG
+C 0xB609 como esta
+C 0xB60D bit 7 a 1 (puerto B de salida), bit 6 a 0 (puerto A de entrada)
+C 0xACED (cartucho) cada 0xE5 (relleno de sector vacio) puede ser el principio
+C 0xAD11 la suma de 512 bytes
+C 0xA5E2 nibble alto: el rojo
+C 0xA5E7 el de trabajo
+C 0xA5EA si no ha llegado, sube uno
+C 0xA5F0 nibble bajo: el azul
+C 0xA5FB juntos
+C 0xA5FF el verde
+C 0xA60A guardado
+C 0xB048 rojo y azul
+C 0xB04C verde
+C 0xB4FE la fila en los 4 bits bajos de 0xAA (sin tocar los de arriba)
+C 0xB506 lo que hay en ella
+C 0xB615 PPI puerto C
+C 0xB617 bit 7: el clic de las teclas
+C 0xB620 PPI puerto C
+C 0xB622 bit 7 a 0
+C 0xB30E (cartucho) el estado (S#2; el puerto parcheado en 8598)
+C 0xB310 CE a 0: la orden acabo
+C 0xB314 TR: el VDP pide otro byte
+C 0xB319 el siguiente por el puerto 0x9B
+C 0xBA61 de la VRAM a la RAM, 256 bytes
+C 0xBA67 16 tandas: 4 KB
+C 0xA565 juntos de nuevo
+C 0xA55E el azul baja uno
+C 0xA568 el verde baja uno
+C 0xABF5 la direccion del mando
+C 0xABFB en codigo del juego (AC08)
+C 0xBA26 R#A del PSG
+C 0xBA2A = E
+C 0xB8BE de 0x40 en adelante: la fila 0xE4 de la fuente
+C 0xA0E9 un "0" de delante
+C 0xA0EE a espacio
+C 0xA0FC los espacios de delante
+C 0xA104 el texto corrido al principio (6 bytes)
+C 0xAA02 HL = el largo de la pila (despues de la vuelta)
+C 0xAA07 byte 0, sumando
+C 0xAA0C byte 1 con acarreo
+C 0xAA11 byte 2
+C 0xAA16 byte 3
+C 0xAA1C HL = el largo resultado
+C 0xAA1D quita el largo de la pila (4 bytes) y vuelve
+C 0xAA22 el primer largo (9 bytes por encima)
+C 0xAA27 el segundo (5 por encima)
+C 0xAA2B signos distintos?
+C 0xAA30 si: se comparan al reves
+C 0xAA4A byte alto
+C 0xAA4D el siguiente
+C 0xAA52 el siguiente
+C 0xAA57 el bajo
+C 0xAA5C signos distintos?
+C 0xAA61 si: manda el signo
+C 0xAA64 el byte alto
+C 0xAA67 el bajo
+C 0xAA6A signos distintos?
+C 0xAA6F si: manda el signo
+C 0xAA72 iguales los signos: el byte alto
+C 0xAA75 y el bajo
+C 0xAA9E BC = el divisor
+C 0xAAA0 DE = el dividendo, HL = el resto
+C 0xAAA4 16 bits
+C 0xAAA7 el resto * 2 y el bit alto del dividendo dentro
+C 0xAAAD (cartucho) cabe el divisor?
+C 0xAAB2 si: un 1 en el cociente
+C 0xAAB6 no: se deshace
+C 0xAABD HL = el cociente, DE = el resto
+C 0xAABF BC = el primero
+C 0xAAC4 16 bits
+C 0xAAC6 desplaza el resultado y el segundo
+C 0xAACD si el bit era 1, suma
+C 0xBB1D byte alto
+C 0xBB20 byte bajo
+C 0xBB24 byte alto
+C 0xBB27 byte bajo
+C 0xBB2B BC = el primero
+C 0xBB30 16 bits
+C 0xBB32 el resultado de 32 bits (DE:HL) a la izquierda
+C 0xBB39 si salia un 1, suma
+C 0xBB3C con acarreo a la parte alta
+C 0xBB43 BC = el divisor
+C 0xBB48 16 bits
+C 0xBB4A el dividendo a la izquierda, al resto
+C 0xBB51 (cartucho) cabe?
+C 0xBB56 no: se deshace
+C 0xBB5C HL = el cociente, DE = el resto
+C 0xBB5E HL - DE
+C 0xBB61 0 si distintos
+C 0xBB65 1 si iguales
+C 0xBB67 HL - DE
+C 0xBB6A 0 si iguales
+C 0xBB6E 1 si distintos
+C 0xBB71 HL - DE
+C 0xBB74 0 si es menor
+C 0xBB78 1 si no
+C 0xBB7B DE - HL
+C 0xBB7F 0 si DE < HL
+C 0xBB83 1 si no
+C 0xBB85 C = el caso que se mira
+C 0xBB87 B = el que se busca
+C 0xBB88 HL = la tabla (la vuelta del call)
+C 0xBB89 la palabra del caso
+C 0xBB8F 0000: no hay: por defecto
+C 0xBB93 el que se busca?
+C 0xBB98 por defecto: detras de la tabla
+C 0xBB99 al caso
+C 0xBB9C un byte de la cadena
+C 0xBB9E hasta el 0, que tambien se copia
+C 0x9C1F T
+C 0x9C24 L
+C 0x9C29 R
+C 0x9C2E D
+C 0x9C33 +
+C 0x9C38 0: fin
+C 0x9C3C X: fin
+C 0x9C41 S
+C 0x9C46 N
+C 0x9C4B si no, una cifra: pieza nueva
+C 0xAA96 -HL = ~(HL - 1)
+C 0xAA97 byte bajo invertido
+C 0xAA9A byte alto invertido
+C 0xAAE5 la distancia en la pila
+C 0xAAE7 el valor, alli
+C 0xAAEA HL como estaba
+D 0x9F90 0xA040 vars_partida Las variables de la partida (9F8E-9FC4: tools/variables.py) y las de las funciones del pozo y del guion (9FC6-A03E)
+C 0xB029 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB031 0xFFE7 variable de pon_paleta
+C 0xB056 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB05C 0xF3DF variable de interrupcion_off, pon_screen7, pon_screen8
+C 0xB067 0xF3E0 variable de interrupcion_off, interrupcion_on, pantalla_off
+C 0xB06E interrupcion_on: El gancho (0x0038 y H.TIMI a B093) y el bit IE0 de R#1
+C 0xB076 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB07C 0xF3DF variable de interrupcion_off, pon_screen7, pon_screen8
+C 0xB087 0xF3E0 variable de interrupcion_off, interrupcion_on, pantalla_off
+C 0xB08E interrupcion_on: El gancho (0x0038 y H.TIMI a B093) y el bit IE0 de R#1
+C 0xB0AB 0xD202 argumento de prepara_vdp
+C 0xB0B1 0xD20C variable de interrupcion
+C 0xB0BE 0xD202 argumento de prepara_vdp
+C 0xB0C4 0xD20C variable de interrupcion
+C 0xB0CE 0xB0E1 variable de interrupcion
+C 0xB0D7 0xB0E1 variable de interrupcion
+C 0xB117 0xFD9F variable de interrupcion_on, prepara_vdp
+C 0xB121 0xFDA0 argumento de interrupcion_on
+C 0xB125 0xF3E0 variable de interrupcion_off, interrupcion_on, pantalla_off
+C 0xB12A 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB130 0xF3E0 variable de interrupcion_off, interrupcion_on, pantalla_off
+C 0xB13E 0xF3DF variable de interrupcion_off, pon_screen7, pon_screen8
+C 0xB143 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB149 0xF3DF variable de interrupcion_off, pon_screen7, pon_screen8
+C 0xB150 0xF3E0 variable de interrupcion_off, interrupcion_on, pantalla_off
+C 0xB155 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB15B 0xF3E0 variable de interrupcion_off, interrupcion_on, pantalla_off
+C 0xB16F 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB180 0xD208 variable de pon_color, pon_paleta, prepara_vdp
+C 0xB190 espera_vdp: Espera a que acabe la orden del VDP en marcha (S#2 bit 0, CE) y deja R#15 en 0
+C 0xB19A espera_vdp: Espera a que acabe la orden del VDP en marcha (S#2 bit 0, CE) y deja R#15 en 0
+C 0xB1B1 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB1BB 0xFFED variable de vram_escribe_dir
+C 0xB1CE 0xFFEE variable de espera_vdp, interrupcion
+C 0xB1D1 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB1DC 0xD202 argumento de prepara_vdp
+C 0xB1E9 0xFFEE variable de espera_vdp, interrupcion
+C 0xB1EC 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB206 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB20A espera_vdp: Espera a que acabe la orden del VDP en marcha (S#2 bit 0, CE) y deja R#15 en 0
+C 0xB23B 0xD222 variable de hmmc, hmmc_lento, hmmm
+C 0xB245 0xD222 variable de hmmc, hmmc_lento, hmmm
+C 0xB252 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB288 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB295 0xD20A variable de borra_pagina0, hmmc, hmmm
+C 0xB2A4 0xD222 variable de hmmc, hmmc_lento, hmmm
+C 0xB2A9 lmmc: LMMC
+C 0xB2BA 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB2F0 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB30A 0xD20A variable de borra_pagina0, hmmc, hmmm
+C 0xB31E espera_vdp: Espera a que acabe la orden del VDP en marcha (S#2 bit 0, CE) y deja R#15 en 0
+C 0xB325 0xD222 variable de hmmc, hmmc_lento, hmmm
+C 0xB32D 0xD222 variable de hmmc, hmmc_lento, hmmm
+C 0xB335 0xD222 variable de hmmc, hmmc_lento, hmmm
+C 0xB33D 0xD222 variable de hmmc, hmmc_lento, hmmm
+C 0xB345 0xD222 variable de hmmc, hmmc_lento, hmmm
+C 0xB349 0xD220 variable de hmmm, hmmm_00, hmmm_01
+C 0xB34D 0xD221 variable de hmmm, hmmm_00, hmmm_01
+C 0xB355 0xD222 variable de hmmc, hmmc_lento, hmmm
+C 0xB35A 0xD220 variable de hmmm, hmmm_00, hmmm_01
+C 0xB35D 0xD221 variable de hmmm, hmmm_00, hmmm_01
+C 0xB365 0xD222 variable de hmmc, hmmc_lento, hmmm
+C 0xB369 0xD220 variable de hmmm, hmmm_00, hmmm_01
+C 0xB36C 0xD221 variable de hmmm, hmmm_00, hmmm_01
+C 0xB374 0xD222 variable de hmmc, hmmc_lento, hmmm
+C 0xB379 0xD220 variable de hmmm, hmmm_00, hmmm_01
+C 0xB37D 0xD221 variable de hmmm, hmmm_00, hmmm_01
+C 0xB387 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB44E 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB486 0xF3E0 variable de interrupcion_off, interrupcion_on, pantalla_off
+C 0xB489 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB48F 0xF3E0 variable de interrupcion_off, interrupcion_on, pantalla_off
+C 0xB49F 0xF3E0 variable de interrupcion_off, interrupcion_on, pantalla_off
+C 0xB4A2 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB4A8 0xF3E0 variable de interrupcion_off, interrupcion_on, pantalla_off
+C 0xB4DD expande_byte: El byte C (2 bits por pasada) a 4 bytes en HL
+C 0xB4E0 quita de la pila el argumento que se le paso
+C 0xB4E4 (cartucho) expande: Expande A bytes desde BC a HL (4 por cada uno) con expande_byte
+C 0xB4EC expande_byte_or: Como expande_byte pero sumando (or) a lo que ya hay en HL
+C 0xB4EF quita de la pila el argumento que se le paso
+C 0xB4F3 expande_or: Expande A bytes desde BC a HL sumando a lo que hay (expande_byte_or)
+C 0xB50A 0xD223 variable de pinta_3planos, pinta_4planos
+C 0xB50D 0xD224 argumento de pinta_4planos
+C 0xB514 (cartucho) expande: Expande A bytes desde BC a HL (4 por cada uno) con expande_byte
+C 0xB517 0xD224 argumento de pinta_4planos
+C 0xB51E 0xD223 variable de pinta_3planos, pinta_4planos
+C 0xB521 expande_or: Expande A bytes desde BC a HL sumando a lo que hay (expande_byte_or)
+C 0xB524 0xD224 argumento de pinta_4planos
+C 0xB52B 0xD223 variable de pinta_3planos, pinta_4planos
+C 0xB52E expande_or: Expande A bytes desde BC a HL sumando a lo que hay (expande_byte_or)
+C 0xB531 0xD224 argumento de pinta_4planos
+C 0xB538 0xD223 variable de pinta_3planos, pinta_4planos
+C 0xB53B expande_or: Expande A bytes desde BC a HL sumando a lo que hay (expande_byte_or)
+C 0xB53F 0xD223 variable de pinta_3planos, pinta_4planos
+C 0xB542 0xD224 argumento de pinta_4planos
+C 0xB549 0xD223 variable de pinta_3planos, pinta_4planos
+C 0xB54C (cartucho) expande: Expande A bytes desde BC a HL (4 por cada uno) con expande_byte
+C 0xB54F 0xD224 argumento de pinta_4planos
+C 0xB556 0xD223 variable de pinta_3planos, pinta_4planos
+C 0xB559 expande_or: Expande A bytes desde BC a HL sumando a lo que hay (expande_byte_or)
+C 0xB55C 0xD224 argumento de pinta_4planos
+C 0xB563 0xD223 variable de pinta_3planos, pinta_4planos
+C 0xB566 expande_or: Expande A bytes desde BC a HL sumando a lo que hay (expande_byte_or)
+C 0xB576 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB58F 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB5E3 psg_puerto: Registro 7 del PSG con el puerto A de entrada y el B de salida (bit 7 a 1)
+C 0xAB0E direccion_nueva: La direccion pulsada (AB18 la de antes)
+C 0xAB1C direccion_pulsada: El codigo de la tecla pulsada (0 nada)
+C 0xAB42 0xAB18 variable de direccion_nueva, direccion_nueva_b
+C 0xAB46 boton_disparo: L = 1 si el boton 1 del mando A o del B, o el espacio (fila 8 bit 0)
+C 0xAB4C tecla_2: L = 2 si el 4 del teclado numerico (fila 9 bit 7) o el cursor izquierda (fila 8 
+C 0xAB52 tecla_3: L = 3 si el 6 del teclado numerico (fila 10 bit 1) o el cursor derecha (fila 8 b
+C 0xAB58 tecla_4: L = 4 si el cursor arriba (fila 8 bit 5) o el 5 del teclado numerico (fila 10 bi
+C 0xAB5E tecla_5: L = 5 si el 8 del teclado numerico (fila 10 bit 3) o el cursor abajo (fila 8 bit
+C 0xAB64 tecla_6: L = 6 si ESC (fila 7 bit 2)
+C 0xAB6A mando_dir: La palanca del mando A o, si no, la del B, pasada a codigo del juego por la tabl
+C 0xAB72 mando_boton: El boton 1 del mando A (A = 1) o B (A = 2)
+C 0xAB79 mando_boton: El boton 1 del mando A (A = 1) o B (A = 2)
+C 0xAB80 lee_fila: Lee la fila C del teclado (PPI
+C 0xAB8D lee_fila: Lee la fila C del teclado (PPI
+C 0xAB95 lee_fila: Lee la fila C del teclado (PPI
+C 0xABA2 lee_fila: Lee la fila C del teclado (PPI
+C 0xABAA lee_fila: Lee la fila C del teclado (PPI
+C 0xABB7 lee_fila: Lee la fila C del teclado (PPI
+C 0xABBF lee_fila: Lee la fila C del teclado (PPI
+C 0xABCC lee_fila: Lee la fila C del teclado (PPI
+C 0xABD4 lee_fila: Lee la fila C del teclado (PPI
+C 0xABE1 lee_fila: Lee la fila C del teclado (PPI
+C 0xABEE mando_direccion: La palanca del mando A (A = 1) o B (A = 2)
+C 0xAC00 mando_direccion: La palanca del mando A (A = 1) o B (A = 2)
+C 0xAC16 lee_fila: Lee la fila C del teclado (PPI
+C 0xAC20 lee_fila: Lee la fila C del teclado (PPI
+C 0xAC2D lee_fila: Lee la fila C del teclado (PPI
+C 0xAC35 lee_fila: Lee la fila C del teclado (PPI
+C 0xAC41 direccion_pulsada_b: Como direccion_pulsada (AB46) con tecla_4b (2 numerico o arriba) en lugar de tec
+C 0xAC67 0xAB18 variable de direccion_nueva, direccion_nueva_b
+C 0xAC6B boton_disparo: L = 1 si el boton 1 del mando A o del B, o el espacio (fila 8 bit 0)
+C 0xAC71 tecla_2: L = 2 si el 4 del teclado numerico (fila 9 bit 7) o el cursor izquierda (fila 8 
+C 0xAC77 tecla_3: L = 3 si el 6 del teclado numerico (fila 10 bit 1) o el cursor derecha (fila 8 b
+C 0xAC7D tecla_4b: L = 4 si el 2 del teclado numerico (fila 9 bit 5) o el cursor arriba (fila 8 bit
+C 0xAC83 tecla_5: L = 5 si el 8 del teclado numerico (fila 10 bit 3) o el cursor abajo (fila 8 bit
+C 0xAC89 tecla_6: L = 6 si ESC (fila 7 bit 2)
+C 0xAC8F mando_dir: La palanca del mando A o, si no, la del B, pasada a codigo del juego por la tabl
+C 0xAC93 disco_lee: BDOS
+C 0xAC96 0xAF43 disquete original (0xFF)
+C 0xAC9A cuelgue: `jp ACCF`
+C 0xAC9D disco_bueno: Vuelve con A = 1
+C 0xACDF suma_512: Suma de los 512 bytes de HL (en A)
+C 0xACFD suma_512: Suma de los 512 bytes de HL (en A)
+C 0xAD2E 0xAF43 disquete original (0xFF)
+C 0xAD35 0xAF43 disquete original (0xFF)
+C 0xBA53 vram_lee_dir: Direccion de VRAM para LEER
+C 0xBA56 0xD200 argumento de prepara_vdp
+C 0xB848 0xB806 argumento de letra_pinta
+C 0xB84B 0xB804 argumento de letra_pinta
+C 0xB851 0xB802 argumento de letra_pinta
+C 0xB86E 0xB806 argumento de letra_pinta
+C 0xB877 0xB806 argumento de letra_pinta
+C 0xB88A 0xB806 argumento de letra_pinta
+C 0xB899 0xB804 argumento de letra_pinta
+C 0xB8A0 0xB806 argumento de letra_pinta
+C 0xB8A3 0xB804 argumento de letra_pinta
+C 0xB8A9 0xB802 argumento de letra_pinta
+C 0xB8C6 0xB806 argumento de letra_pinta
+C 0xB8CF 0xB806 argumento de letra_pinta
+C 0xB8D9 hmmm_11: HMMM (0xD0) hacia la izquierda y arriba
+C 0xB8E2 0xB806 argumento de letra_pinta
+C 0xB8E7 hmmv_atras: HMMV (0x0C... A = 1
+C 0xB8F1 0xB804 argumento de letra_pinta
+C 0xB8F4 hmmm: HMMM (0xD0) copia un rectangulo de VRAM a VRAM (hacia la derecha y arriba)
+C 0xB967 (cartucho) expande: Expande A bytes desde BC a HL (4 por cada uno) con expande_byte
+C 0xB96A quita de la pila el argumento que se le paso
+C 0xB973 hmmc_lento: HMMC con la orden 0xF0 (A = 1
+C 0xB976 quita de la pila el argumento que se le paso
+C 0x6061 0x6CB8 argumento de espera_o_tecla
+C 0x6067 0x6CBE argumento de espera_o_tecla
+C 0x606D 0x6CBA argumento de espera_o_tecla
+C 0x6073 0x6CBA argumento de espera_o_tecla
+C 0x6077 0x6CBA argumento de espera_o_tecla
+C 0x607A 0x6CBA argumento de espera_o_tecla
+C 0x6081 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x608A 0x6CBC variable de espera_o_tecla
+C 0x6090 0x6CBC variable de espera_o_tecla
+C 0x6094 0x6CBC variable de espera_o_tecla
+C 0x6097 0x6CBC variable de espera_o_tecla
+C 0x609B 0x6CB8 argumento de espera_o_tecla
+C 0x609E c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x60A7 tecla_alguna: L = 1 si hay algo pulsado (cursores, espacio, mando...), 0 si no
+C 0x60AD c_ne: HL = 1 si HL != DE, 0 si no
+C 0x60B6 0x6CBE argumento de espera_o_tecla
+C 0x60BF 0x6CBE argumento de espera_o_tecla
+C 0x60C3 0x6CC0 argumento de espera_vueltas
+C 0x60C9 0x6CC6 argumento de espera_vueltas
+C 0x60CF 0x6CC2 argumento de espera_vueltas
+C 0x60D5 0x6CC2 argumento de espera_vueltas
+C 0x60D9 0x6CC2 argumento de espera_vueltas
+C 0x60DC 0x6CC2 argumento de espera_vueltas
+C 0x60E3 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x60EC 0x6CC4 variable de espera_vueltas
+C 0x60F2 0x6CC4 variable de espera_vueltas
+C 0x60F6 0x6CC4 variable de espera_vueltas
+C 0x60F9 0x6CC4 variable de espera_vueltas
+C 0x60FD 0x6CC0 argumento de espera_vueltas
+C 0x6100 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x610C 0x6CC6 argumento de espera_vueltas
+C 0x6137 puntos_suma: Suma HL a la puntuacion
+C 0x6140 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x614A c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6158 (cartucho) puntos_pinta: Pinta la puntuacion (las 10 cifras de 940A, sin los ceros de delante) en la posi
+C 0x616D ventana_abre: Abre una ventana de color HL en (DE, Y) de ancho y alto en casillas (pila)
+C 0x6182 ventana_abre: Abre una ventana de color HL en (DE, Y) de ancho y alto en casillas (pila)
+C 0x6188 0x6CCA variable de game_over
+C 0x618E 0x6CCA variable de game_over
+C 0x6192 0x6CCA variable de game_over
+C 0x6195 0x6CCA variable de game_over
+C 0x619C c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x61A5 0x6CCC variable de game_over
+C 0x61AB 0x6CCC variable de game_over
+C 0x61AF 0x6CCC variable de game_over
+C 0x61B2 0x6CCC variable de game_over
+C 0x61B9 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x61C7 0x6CCE variable de game_over
+C 0x61CB 0x6CDB variable de game_over
+C 0x61CF 0x6CCC variable de game_over
+C 0x61D5 HL = la palabra de (HL)
+C 0x61E0 espera_o_tecla: Espera HL * 100 vueltas
+C 0x61E6 c_ne: HL = 1 si HL != DE, 0 si no
+C 0x61FB 0x6CCE variable de game_over
+C 0x6202 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x6208 0x6CCA variable de game_over
+C 0x620E 0x6CCA variable de game_over
+C 0x6212 0x6CCA variable de game_over
+C 0x6215 0x6CCA variable de game_over
+C 0x621C c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x6225 espera_o_tecla: Espera HL * 100 vueltas
+C 0x622B c_ne: HL = 1 si HL != DE, 0 si no
+C 0x6249 ventana_abre: Abre una ventana de color HL en (DE, Y) de ancho y alto en casillas (pila)
+C 0x625E ventana_abre: Abre una ventana de color HL en (DE, Y) de ancho y alto en casillas (pila)
+C 0x6269 0x6CE5 variable de pausa
+C 0x6270 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x6282 ventana_cierra: Cierra una ventana encogiendola hasta el centro y reponiendo el fondo guardado
+C 0x62F7 0x6CF3 argumento de marcador_lineas
+C 0x62FA 0x6CF1 argumento de marcador_lineas
+C 0x6301 0x6CF9 argumento de marcador_lineas
+C 0x6307 0x6CF5 argumento de marcador_lineas
+C 0x630A 0x6CF3 argumento de marcador_lineas
+C 0x630D 0x6CF1 argumento de marcador_lineas
+C 0x6314 0x6CF7 argumento de marcador_lineas
+C 0x6317 0x6CF7 argumento de marcador_lineas
+C 0x631E c_ule: HL = 1 si HL <= DE (sin signo), 0 si no
+C 0x6327 0x6CF7 argumento de marcador_lineas
+C 0x6330 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x633A c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6349 texto_fino: Pinta la cadena DE en la posicion en puntos (de la pila) con el color HL
+C 0x634C 0x6CF7 argumento de marcador_lineas
+C 0x6350 0x6CF5 argumento de marcador_lineas
+C 0x6357 numero_texto: Escribe el numero BC en el texto DE
+C 0x635A 0x6CF7 argumento de marcador_lineas
+C 0x6361 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x636A 0x6CF9 argumento de marcador_lineas
+C 0x636D 0x6CF9 argumento de marcador_lineas
+C 0x6374 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x637E c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6386 0x6CF5 argumento de marcador_lineas
+C 0x638D texto_fino: Pinta la cadena DE en la posicion en puntos (de la pila) con el color HL
+C 0x6481 0x6D06 argumento de marcador_vidas
+C 0x648A c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6490 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x649A c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x649D quita de la pila el argumento que se le paso
+C 0x64A7 0x6D08 variable de marcador_vidas
+C 0x64B0 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x64BA c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x64CD texto_fino: Pinta la cadena DE en la posicion en puntos (de la pila) con el color HL
+C 0x64D3 0x6D0A variable de marcador_vidas
+C 0x64D9 0x6D0A variable de marcador_vidas
+C 0x64DD 0x6D0A variable de marcador_vidas
+C 0x64E0 0x6D0A variable de marcador_vidas
+C 0x64E4 0x6D06 argumento de marcador_vidas
+C 0x64E7 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x64ED 0x6D08 variable de marcador_vidas
+C 0x64F4 pinta_bloque: Pinta el bloque L (los cuadros de 8 x 8 de las piezas, guardados en la fila 0xD4
+C 0x64F7 0x6D08 variable de marcador_vidas
+C 0x6501 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6507 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x650A quita de la pila el argumento que se le paso
+C 0x650C 0x6D08 variable de marcador_vidas
+C 0x6514 0x6D12 argumento de marcador_ronda
+C 0x6517 0x6D10 argumento de marcador_ronda
+C 0x651E 0x6D14 argumento de marcador_ronda
+C 0x6521 0x6D12 argumento de marcador_ronda
+C 0x6525 0x6D14 argumento de marcador_ronda
+C 0x652C numero_texto: Escribe el numero BC en el texto DE
+C 0x6535 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x653F c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x654B 0x6D14 argumento de marcador_ronda
+C 0x6552 texto_fino: Pinta la cadena DE en la posicion en puntos (de la pila) con el color HL
+C 0x6555 0x6D10 argumento de marcador_ronda
+C 0x6559 0x6D14 argumento de marcador_ronda
+C 0x6560 numero_texto: Escribe el numero BC en el texto DE
+C 0x6569 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6573 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x657F 0x6D14 argumento de marcador_ronda
+C 0x6586 texto_fino: Pinta la cadena DE en la posicion en puntos (de la pila) con el color HL
+C 0x658C puntos_suma: Suma HL a la puntuacion
+C 0x6595 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x659F c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x65AD (cartucho) puntos_pinta: Pinta la puntuacion (las 10 cifras de 940A, sin los ceros de delante) en la posi
+C 0x65B1 0x6D16 argumento de pantalla_partida
+C 0x65B4 0x6128 pantalla puesta
+C 0x65BB c_ne: HL = 1 si HL != DE, 0 si no
+C 0x65C1 fundido_salida: Para la musica y oscurece la paleta en 8 pasos hasta negro
+C 0x65CA imagen_partida: La pantalla de la partida a la VRAM
+C 0x65D0 fundido_entrada: Pone la musica de 612A, enciende la pantalla y lleva la paleta de trabajo hasta 
+C 0x65D6 0x6128 pantalla puesta
+C 0x65DC puntos_suma: Suma HL a la puntuacion
+C 0x65E5 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x65EF c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x65FD (cartucho) puntos_pinta: Pinta la puntuacion (las 10 cifras de 940A, sin los ceros de delante) en la posi
+C 0x6601 0x6D1C argumento de texto
+C 0x6604 0x6D1E argumento de texto
+C 0x660A 0x6D1A argumento de texto
+C 0x660E 0x6D18 argumento de texto
+C 0x6612 0x6D18 argumento de texto
+C 0x6619 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x661D 0x6D1A argumento de texto
+C 0x6624 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6627 quita de la pila el argumento que se le paso
+C 0x6629 0x6D20 variable de texto
+C 0x662C 0x6D1E argumento de texto
+C 0x6637 0x6D1E argumento de texto
+C 0x663B 0x6D20 variable de texto
+C 0x663F 0x6D1C argumento de texto
+C 0x6642 letra_pinta: Pinta la letra de (pila) en la posicion DE con el color HL
+C 0x6645 0x6D1E argumento de texto
+C 0x6649 0x6D1E argumento de texto
+C 0x664C 0x6D20 variable de texto
+C 0x6654 0x6D20 variable de texto
+C 0x665B 0x6D26 argumento de texto7
+C 0x665E 0x6D28 argumento de texto7
+C 0x6664 0x6D24 argumento de texto7
+C 0x6668 0x6D22 argumento de texto7
+C 0x666C 0x6D22 argumento de texto7
+C 0x6673 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6677 0x6D24 argumento de texto7
+C 0x667E c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6681 quita de la pila el argumento que se le paso
+C 0x6683 0x6D2A variable de texto7
+C 0x6686 0x6D28 argumento de texto7
+C 0x6691 0x6D28 argumento de texto7
+C 0x6695 0x6D2A variable de texto7
+C 0x6699 0x6D26 argumento de texto7
+C 0x669C letra_pinta7: Como letra_pinta, con letras de 7 puntos de ancho
+C 0x669F 0x6D28 argumento de texto7
+C 0x66A3 0x6D28 argumento de texto7
+C 0x66A6 0x6D2A variable de texto7
+C 0x66AE 0x6D2A variable de texto7
+C 0x66B5 0x6D30 argumento de texto_fino
+C 0x66B8 0x6D32 argumento de texto_fino
+C 0x66BE 0x6D2E argumento de texto_fino
+C 0x66C2 0x6D2C argumento de texto_fino
+C 0x66C6 0x6D2C argumento de texto_fino
+C 0x66CD c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x66D0 0x6D2E argumento de texto_fino
+C 0x66D5 0x6D34 variable de texto_fino
+C 0x66D8 0x6D32 argumento de texto_fino
+C 0x66E3 0x6D32 argumento de texto_fino
+C 0x66E7 0x6D34 variable de texto_fino
+C 0x66EB 0x6D30 argumento de texto_fino
+C 0x66EE letra_pinta: Pinta la letra de (pila) en la posicion DE con el color HL
+C 0x66F1 0x6D32 argumento de texto_fino
+C 0x66F5 0x6D32 argumento de texto_fino
+C 0x66F8 0x6D34 variable de texto_fino
+C 0x6700 0x6D34 variable de texto_fino
+C 0x6717 0x6D3A argumento de pinta_dibujo
+C 0x671A 0x6D3E argumento de pinta_dibujo
+C 0x6720 0x6D38 variable de pinta_dibujo
+C 0x6724 0x6D36 variable de pinta_dibujo
+C 0x672B 0x6D40 variable de pinta_dibujo
+C 0x6731 0x6D42 variable de pinta_dibujo
+C 0x6737 0x6D44 variable de pinta_dibujo
+C 0x673D 0x6D46 variable de pinta_dibujo
+C 0x6745 0x6D3C variable de pinta_dibujo
+C 0x6748 0x6D36 variable de pinta_dibujo
+C 0x674F c_ule: HL = 1 si HL <= DE (sin signo), 0 si no
+C 0x6753 0x6D38 variable de pinta_dibujo
+C 0x675A c_ule: HL = 1 si HL <= DE (sin signo), 0 si no
+C 0x675D quita de la pila el argumento que se le paso
+C 0x675E c_or: HL = HL | DE
+C 0x6769 0x6D38 variable de pinta_dibujo
+C 0x676C 0x6D36 variable de pinta_dibujo
+C 0x6779 0x6D3C variable de pinta_dibujo
+C 0x677F 0x6D40 variable de pinta_dibujo
+C 0x6785 0x6D42 variable de pinta_dibujo
+C 0x678B 0x6D44 variable de pinta_dibujo
+C 0x6791 0x6D46 variable de pinta_dibujo
+C 0x6794 0x6D38 variable de pinta_dibujo
+C 0x6798 0x6D42 variable de pinta_dibujo
+C 0x679C 0x6D4A variable de pinta_dibujo
+C 0x67A2 0x6D4A variable de pinta_dibujo
+C 0x67A6 0x6D4A variable de pinta_dibujo
+C 0x67A9 0x6D4A variable de pinta_dibujo
+C 0x67AD 0x6D38 variable de pinta_dibujo
+C 0x67B1 0x6D42 variable de pinta_dibujo
+C 0x67BA c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x67C0 0x6D36 variable de pinta_dibujo
+C 0x67C3 0x6D48 variable de pinta_dibujo
+C 0x67C9 0x6D48 variable de pinta_dibujo
+C 0x67CD 0x6D48 variable de pinta_dibujo
+C 0x67D0 0x6D48 variable de pinta_dibujo
+C 0x67D4 0x6D36 variable de pinta_dibujo
+C 0x67DD c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x67E3 0x6D3E argumento de pinta_dibujo
+C 0x67E9 0x6D4C variable de pinta_dibujo
+C 0x67EC 0x6D3E argumento de pinta_dibujo
+C 0x67F0 0x6D3E argumento de pinta_dibujo
+C 0x67F3 0x6D4C variable de pinta_dibujo
+C 0x67FA c_ult: HL = 1 si HL < DE (sin signo), 0 si no
+C 0x6800 0x6D48 variable de pinta_dibujo
+C 0x6804 0x6D40 variable de pinta_dibujo
+C 0x680C 0x6D4A variable de pinta_dibujo
+C 0x6810 0x6D46 variable de pinta_dibujo
+C 0x6818 0x6D3C variable de pinta_dibujo
+C 0x681C 0x6D4E variable de pinta_dibujo
+C 0x681F 0x6D4E variable de pinta_dibujo
+C 0x6823 0x6D3A argumento de pinta_dibujo
+C 0x6826 pinta_bloque: Pinta el bloque L (los cuadros de 8 x 8 de las piezas, guardados en la fila 0xD4
+C 0x6837 0x6D52 argumento de itoa
+C 0x683A 0x6D54 argumento de itoa
+C 0x6840 0x6D50 argumento de itoa
+C 0x6844 0x6D50 argumento de itoa
+C 0x6848 0x6D54 argumento de itoa
+C 0x684F numero_texto: Escribe el numero BC en el texto DE
+C 0x6852 0x6D54 argumento de itoa
+C 0x6856 0x6D56 argumento de pinta_filas
+C 0x6859 0x6D58 argumento de pinta_filas
+C 0x685D 0x6D5A argumento de pinta_filas
+C 0x6864 0x6D5A argumento de pinta_filas
+C 0x6867 0x6D58 argumento de pinta_filas
+C 0x686D 0x6D56 argumento de pinta_filas
+C 0x6871 0x6D56 argumento de pinta_filas
+C 0x6876 0x6D5C argumento de pinta_filas2
+C 0x687C 0x6D5C argumento de pinta_filas2
+C 0x6880 0x6D5C argumento de pinta_filas2
+C 0x6883 0x6D5C argumento de pinta_filas2
+C 0x6887 0x6D58 argumento de pinta_filas
+C 0x688D c_uge: HL = 1 si HL >= DE (sin signo), 0 si no
+C 0x6896 0x6D5E variable de pinta_filas2
+C 0x689C 0x6D5E variable de pinta_filas2
+C 0x68A0 0x6D5E variable de pinta_filas2
+C 0x68A3 0x6D5E variable de pinta_filas2
+C 0x68AA c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x68B0 0x6D5A argumento de pinta_filas
+C 0x68B6 0x6D62 variable de pinta_filas2
+C 0x68B9 0x6D5A argumento de pinta_filas
+C 0x68BD 0x6D5A argumento de pinta_filas
+C 0x68C0 0x6D5E variable de pinta_filas2
+C 0x68C7 0x6D5C argumento de pinta_filas2
+C 0x68D0 0x6D60 variable de pinta_filas2
+C 0x68D3 0x6D60 variable de pinta_filas2
+C 0x68D7 0x6D62 variable de pinta_filas2
+C 0x68DA pinta_bloque: Pinta el bloque L (los cuadros de 8 x 8 de las piezas, guardados en la fila 0xD4
+C 0x6904 0x6D7C argumento de ventana_abre
+C 0x6907 0x6D6A argumento de ventana_abre
+C 0x690D 0x6D68 argumento de ventana_abre
+C 0x6911 0x6D66 argumento de ventana_abre
+C 0x6915 0x6D64 argumento de ventana_abre
+C 0x6919 0x6D64 argumento de ventana_abre
+C 0x6920 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6925 0x6D64 argumento de ventana_abre
+C 0x6928 0x6D66 argumento de ventana_abre
+C 0x692F c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6934 0x6D66 argumento de ventana_abre
+C 0x6937 0x6D68 argumento de ventana_abre
+C 0x693E c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6945 0x6D68 argumento de ventana_abre
+C 0x6948 0x6D6A argumento de ventana_abre
+C 0x694F c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6956 0x6D6A argumento de ventana_abre
+C 0x6959 0x6D7C argumento de ventana_abre
+C 0x6961 0x6D64 argumento de ventana_abre
+C 0x6965 0x6D66 argumento de ventana_abre
+C 0x6969 0x6D68 argumento de ventana_abre
+C 0x696E 0x6D6A argumento de ventana_abre
+C 0x6973 fondo_guarda: Copia (HMMM) un rectangulo de la pantalla a la zona escondida
+C 0x6976 0x6D68 argumento de ventana_abre
+C 0x697D c_udiv_de: Division sin signo
+C 0x6980 0x6D72 variable de ventana_abre
+C 0x6983 0x6D6A argumento de ventana_abre
+C 0x698A c_udiv_de: Division sin signo
+C 0x698D 0x6D74 variable de ventana_abre
+C 0x6990 0x6D64 argumento de ventana_abre
+C 0x6994 0x6D72 variable de ventana_abre
+C 0x6998 0x6D6E variable de ventana_abre
+C 0x699B 0x6D66 argumento de ventana_abre
+C 0x699F 0x6D74 variable de ventana_abre
+C 0x69A3 0x6D70 variable de ventana_abre
+C 0x69A9 0x6D78 variable de ventana_abre
+C 0x69AC 0x6D76 variable de ventana_abre
+C 0x69AF 0x6D72 variable de ventana_abre
+C 0x69B2 0x6D7A variable de ventana_abre
+C 0x69B5 0x6D72 variable de ventana_abre
+C 0x69B9 0x6D74 variable de ventana_abre
+C 0x69BC c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x69C2 0x6D74 variable de ventana_abre
+C 0x69C5 0x6D7A variable de ventana_abre
+C 0x69CB 0x6D6C variable de ventana_abre
+C 0x69D1 0x6D6C variable de ventana_abre
+C 0x69D5 0x6D6C variable de ventana_abre
+C 0x69D8 0x6D6C variable de ventana_abre
+C 0x69DC 0x6D7A variable de ventana_abre
+C 0x69DF c_uge: HL = 1 si HL >= DE (sin signo), 0 si no
+C 0x69E5 0x6D6E variable de ventana_abre
+C 0x69E8 0x6D76 variable de ventana_abre
+C 0x69F0 0x6D70 variable de ventana_abre
+C 0x69F3 0x6D78 variable de ventana_abre
+C 0x69FB 0x6D76 variable de ventana_abre
+C 0x69FF 0x6D76 variable de ventana_abre
+C 0x6A08 0x6D7C argumento de ventana_abre
+C 0x6A0B rectangulo: HMMV
+C 0x6A0E 0x6D6E variable de ventana_abre
+C 0x6A11 0x6D76 variable de ventana_abre
+C 0x6A19 0x6D70 variable de ventana_abre
+C 0x6A1D 0x6D78 variable de ventana_abre
+C 0x6A22 0x6D76 variable de ventana_abre
+C 0x6A26 0x6D76 variable de ventana_abre
+C 0x6A2F 0x6D7C argumento de ventana_abre
+C 0x6A32 rectangulo: HMMV
+C 0x6A35 0x6D6E variable de ventana_abre
+C 0x6A38 0x6D76 variable de ventana_abre
+C 0x6A40 0x6D70 variable de ventana_abre
+C 0x6A43 0x6D78 variable de ventana_abre
+C 0x6A4F 0x6D78 variable de ventana_abre
+C 0x6A53 0x6D78 variable de ventana_abre
+C 0x6A58 0x6D7C argumento de ventana_abre
+C 0x6A5D rectangulo: HMMV
+C 0x6A60 0x6D6E variable de ventana_abre
+C 0x6A64 0x6D76 variable de ventana_abre
+C 0x6A69 0x6D70 variable de ventana_abre
+C 0x6A6C 0x6D78 variable de ventana_abre
+C 0x6A78 0x6D78 variable de ventana_abre
+C 0x6A7C 0x6D78 variable de ventana_abre
+C 0x6A81 0x6D7C argumento de ventana_abre
+C 0x6A86 rectangulo: HMMV
+C 0x6A89 0x6D76 variable de ventana_abre
+C 0x6A8D 0x6D72 variable de ventana_abre
+C 0x6A90 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x6A96 0x6D76 variable de ventana_abre
+C 0x6A9A 0x6D76 variable de ventana_abre
+C 0x6A9D 0x6D78 variable de ventana_abre
+C 0x6AA1 0x6D74 variable de ventana_abre
+C 0x6AA4 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x6AAA 0x6D78 variable de ventana_abre
+C 0x6AAE 0x6D78 variable de ventana_abre
+C 0x6AB4 espera_vueltas: Espera HL * 100 vueltas (sin mirar el teclado)
+C 0x6ABB 0x6D86 argumento de rectangulo
+C 0x6ABE 0x6D84 argumento de rectangulo
+C 0x6AC4 0x6D82 argumento de rectangulo
+C 0x6AC8 0x6D80 argumento de rectangulo
+C 0x6ACC 0x6D7E argumento de rectangulo
+C 0x6AD0 0x6D7E argumento de rectangulo
+C 0x6AD4 0x6D80 argumento de rectangulo
+C 0x6AD8 0x6D82 argumento de rectangulo
+C 0x6ADC 0x6D84 argumento de rectangulo
+C 0x6AE2 0x6D86 argumento de rectangulo
+C 0x6AE5 hmmv: HMMV
+C 0x6AE9 0x6D8E argumento de fondo_guarda
+C 0x6AEC 0x6D8C argumento de fondo_guarda
+C 0x6AF2 0x6D8A argumento de fondo_guarda
+C 0x6AF6 0x6D88 argumento de fondo_guarda
+C 0x6AFA 0x6D88 argumento de fondo_guarda
+C 0x6AFE 0x6D8A argumento de fondo_guarda
+C 0x6B02 0x6D8C argumento de fondo_guarda
+C 0x6B06 0x6D8E argumento de fondo_guarda
+C 0x6B0C hmmm_01: HMMM (0xD0) copia un rectangulo de VRAM a VRAM
+C 0x6B10 0x6D96 argumento de fondo_pon
+C 0x6B13 0x6D94 argumento de fondo_pon
+C 0x6B19 0x6D92 argumento de fondo_pon
+C 0x6B1D 0x6D90 argumento de fondo_pon
+C 0x6B21 0x6D90 argumento de fondo_pon
+C 0x6B25 0x6D92 argumento de fondo_pon
+C 0x6B29 0x6D94 argumento de fondo_pon
+C 0x6B2D 0x6D96 argumento de fondo_pon
+C 0x6B33 hmmm: HMMM (0xD0) copia un rectangulo de VRAM a VRAM (hacia la derecha y arriba)
+C 0x6B37 0x6D9E argumento de ventana_cierra
+C 0x6B3A 0x6D9C argumento de ventana_cierra
+C 0x6B40 0x6D9A argumento de ventana_cierra
+C 0x6B44 0x6D98 argumento de ventana_cierra
+C 0x6B48 0x6D98 argumento de ventana_cierra
+C 0x6B4F c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6B54 0x6D98 argumento de ventana_cierra
+C 0x6B57 0x6D9A argumento de ventana_cierra
+C 0x6B5E c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6B63 0x6D9A argumento de ventana_cierra
+C 0x6B66 0x6D9C argumento de ventana_cierra
+C 0x6B6D c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6B74 0x6D9C argumento de ventana_cierra
+C 0x6B77 0x6D9E argumento de ventana_cierra
+C 0x6B7E c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6B85 0x6D9E argumento de ventana_cierra
+C 0x6B88 0x6D9C argumento de ventana_cierra
+C 0x6B8F c_udiv_de: Division sin signo
+C 0x6B92 0x6DA6 variable de ventana_cierra
+C 0x6B95 0x6D9E argumento de ventana_cierra
+C 0x6B9C c_udiv_de: Division sin signo
+C 0x6B9F 0x6DA8 variable de ventana_cierra
+C 0x6BA2 0x6D98 argumento de ventana_cierra
+C 0x6BA6 0x6DA6 variable de ventana_cierra
+C 0x6BAA 0x6DA2 variable de ventana_cierra
+C 0x6BAD 0x6D9A argumento de ventana_cierra
+C 0x6BB1 0x6DA8 variable de ventana_cierra
+C 0x6BB5 0x6DA4 variable de ventana_cierra
+C 0x6BB8 0x6DA6 variable de ventana_cierra
+C 0x6BBB 0x6DAA variable de ventana_cierra
+C 0x6BBE 0x6DA8 variable de ventana_cierra
+C 0x6BC1 0x6DAC variable de ventana_cierra
+C 0x6BC4 0x6DA6 variable de ventana_cierra
+C 0x6BC7 0x6DAE variable de ventana_cierra
+C 0x6BCA 0x6DA6 variable de ventana_cierra
+C 0x6BCE 0x6DA8 variable de ventana_cierra
+C 0x6BD1 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x6BD7 0x6DA8 variable de ventana_cierra
+C 0x6BDA 0x6DAE variable de ventana_cierra
+C 0x6BDD 0x6DAE variable de ventana_cierra
+C 0x6BE0 0x6DA0 variable de ventana_cierra
+C 0x6BE6 0x6DA0 variable de ventana_cierra
+C 0x6BEA 0x6DA0 variable de ventana_cierra
+C 0x6BED 0x6DA0 variable de ventana_cierra
+C 0x6BF4 c_ne: HL = 1 si HL != DE, 0 si no
+C 0x6BFA 0x6DA2 variable de ventana_cierra
+C 0x6BFD 0x6DAA variable de ventana_cierra
+C 0x6C05 0x6DA4 variable de ventana_cierra
+C 0x6C08 0x6DAC variable de ventana_cierra
+C 0x6C10 0x6DAA variable de ventana_cierra
+C 0x6C14 0x6DAA variable de ventana_cierra
+C 0x6C1D fondo_pon: Copia (HMMM) un rectangulo de la zona escondida a la pantalla
+C 0x6C20 0x6DA2 variable de ventana_cierra
+C 0x6C23 0x6DAA variable de ventana_cierra
+C 0x6C2B 0x6DA4 variable de ventana_cierra
+C 0x6C2F 0x6DAC variable de ventana_cierra
+C 0x6C34 0x6DAA variable de ventana_cierra
+C 0x6C38 0x6DAA variable de ventana_cierra
+C 0x6C41 fondo_pon: Copia (HMMM) un rectangulo de la zona escondida a la pantalla
+C 0x6C44 0x6DA2 variable de ventana_cierra
+C 0x6C47 0x6DAA variable de ventana_cierra
+C 0x6C4F 0x6DA4 variable de ventana_cierra
+C 0x6C52 0x6DAC variable de ventana_cierra
+C 0x6C5E 0x6DAC variable de ventana_cierra
+C 0x6C62 0x6DAC variable de ventana_cierra
+C 0x6C68 fondo_pon: Copia (HMMM) un rectangulo de la zona escondida a la pantalla
+C 0x6C6B 0x6DA2 variable de ventana_cierra
+C 0x6C6F 0x6DAA variable de ventana_cierra
+C 0x6C74 0x6DA4 variable de ventana_cierra
+C 0x6C77 0x6DAC variable de ventana_cierra
+C 0x6C83 0x6DAC variable de ventana_cierra
+C 0x6C87 0x6DAC variable de ventana_cierra
+C 0x6C8D fondo_pon: Copia (HMMM) un rectangulo de la zona escondida a la pantalla
+C 0x6C90 0x6DAA variable de ventana_cierra
+C 0x6C98 0x6DAA variable de ventana_cierra
+C 0x6C9C 0x6DAA variable de ventana_cierra
+C 0x6C9F 0x6DAC variable de ventana_cierra
+C 0x6CA7 0x6DAC variable de ventana_cierra
+C 0x6CAB 0x6DAC variable de ventana_cierra
+C 0x6CB1 espera_vueltas: Espera HL * 100 vueltas (sin mirar el teclado)
+C 0x6DD0 0x733A variable de resumen_ronda
+C 0x6DD3 0x7338 variable de resumen_ronda
+C 0x6DD9 0x7336 variable de resumen_ronda
+C 0x6DDD 0x7334 variable de resumen_ronda
+C 0x6DE1 0x7332 variable de resumen_ronda
+C 0x6DE8 0x7344 variable de resumen_ronda
+C 0x6E18 0x733E variable de resumen_ronda
+C 0x6E1E 0x7340 variable de resumen_ronda
+C 0x6E21 0x733E variable de resumen_ronda
+C 0x6E27 0x7340 variable de resumen_ronda
+C 0x6E32 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x6E35 0x733E variable de resumen_ronda
+C 0x6E39 0x7340 variable de resumen_ronda
+C 0x6E45 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x6E48 0x7332 variable de resumen_ronda
+C 0x6E4C 0x7340 variable de resumen_ronda
+C 0x6E51 cuenta_pinta: Pinta el numero DE (cuantas jugadas) en la fila HL del resumen, alineado a la de
+C 0x6E5B c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6E5F 0x7344 variable de resumen_ronda
+C 0x6E66 numero_texto: Escribe el numero BC en el texto DE
+C 0x6E69 0x733E variable de resumen_ronda
+C 0x6E72 0x7340 variable de resumen_ronda
+C 0x6E77 0x7344 variable de resumen_ronda
+C 0x6E7E texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x6E81 0x733E variable de resumen_ronda
+C 0x6E85 0x7340 variable de resumen_ronda
+C 0x6E92 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x6E95 0x7334 variable de resumen_ronda
+C 0x6E99 0x7340 variable de resumen_ronda
+C 0x6E9F cuenta_pinta: Pinta el numero DE (cuantas jugadas) en la fila HL del resumen, alineado a la de
+C 0x6EA9 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6EAD 0x7344 variable de resumen_ronda
+C 0x6EB4 numero_texto: Escribe el numero BC en el texto DE
+C 0x6EB7 0x733E variable de resumen_ronda
+C 0x6EC0 0x7340 variable de resumen_ronda
+C 0x6EC6 0x7344 variable de resumen_ronda
+C 0x6ECD texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x6ED0 0x733E variable de resumen_ronda
+C 0x6ED4 0x7340 variable de resumen_ronda
+C 0x6EE2 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x6EE5 0x7336 variable de resumen_ronda
+C 0x6EE9 0x7340 variable de resumen_ronda
+C 0x6EF0 cuenta_pinta: Pinta el numero DE (cuantas jugadas) en la fila HL del resumen, alineado a la de
+C 0x6EFA c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6EFE 0x7344 variable de resumen_ronda
+C 0x6F05 numero_texto: Escribe el numero BC en el texto DE
+C 0x6F08 0x733E variable de resumen_ronda
+C 0x6F11 0x7340 variable de resumen_ronda
+C 0x6F18 0x7344 variable de resumen_ronda
+C 0x6F1F texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x6F22 0x733E variable de resumen_ronda
+C 0x6F26 0x7340 variable de resumen_ronda
+C 0x6F36 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x6F39 0x7338 variable de resumen_ronda
+C 0x6F3D 0x7340 variable de resumen_ronda
+C 0x6F46 cuenta_pinta: Pinta el numero DE (cuantas jugadas) en la fila HL del resumen, alineado a la de
+C 0x6F50 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6F54 0x7344 variable de resumen_ronda
+C 0x6F5B numero_texto: Escribe el numero BC en el texto DE
+C 0x6F5E 0x733E variable de resumen_ronda
+C 0x6F67 0x7340 variable de resumen_ronda
+C 0x6F70 0x7344 variable de resumen_ronda
+C 0x6F77 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x6F7A 0x733E variable de resumen_ronda
+C 0x6F7E 0x7340 variable de resumen_ronda
+C 0x6F8E texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x6F91 0x733A variable de resumen_ronda
+C 0x6F95 0x7344 variable de resumen_ronda
+C 0x6F9C numero_texto: Escribe el numero BC en el texto DE
+C 0x6F9F 0x733E variable de resumen_ronda
+C 0x6FA8 0x7340 variable de resumen_ronda
+C 0x6FB1 0x7344 variable de resumen_ronda
+C 0x6FB8 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x6FBB 0x733E variable de resumen_ronda
+C 0x6FBF 0x7340 variable de resumen_ronda
+C 0x6FCF texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x6FD2 0x733E variable de resumen_ronda
+C 0x6FD6 0x7340 variable de resumen_ronda
+C 0x6FE6 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x6FF0 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6FF4 0x7334 variable de resumen_ronda
+C 0x6FFB c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x6FFE quita de la pila el argumento que se le paso
+C 0x7001 0x7336 variable de resumen_ronda
+C 0x7008 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x700B quita de la pila el argumento que se le paso
+C 0x700E 0x7338 variable de resumen_ronda
+C 0x7015 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7018 quita de la pila el argumento que se le paso
+C 0x701A 0x733A variable de resumen_ronda
+C 0x701F 0x7342 variable de resumen_ronda
+C 0x7022 0x7342 variable de resumen_ronda
+C 0x7026 0x7344 variable de resumen_ronda
+C 0x702D numero_texto: Escribe el numero BC en el texto DE
+C 0x7030 0x733E variable de resumen_ronda
+C 0x7039 0x7340 variable de resumen_ronda
+C 0x7042 0x7344 variable de resumen_ronda
+C 0x7049 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x704F puntos_suma: Suma HL a la puntuacion
+C 0x7052 0x733E variable de resumen_ronda
+C 0x705D c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7061 0x7340 variable de resumen_ronda
+C 0x706C c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7073 (cartucho) puntos_pinta: Pinta la puntuacion (las 10 cifras de 940A, sin los ceros de delante) en la posi
+C 0x7079 0x733C variable de resumen_ronda
+C 0x707F 0x733C variable de resumen_ronda
+C 0x7083 0x733C variable de resumen_ronda
+C 0x7086 0x733C variable de resumen_ronda
+C 0x708D c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x7096 espera_o_tecla: Espera HL * 100 vueltas
+C 0x709C c_ne: HL = 1 si HL != DE, 0 si no
+C 0x70B6 ventana_cierra: Cierra una ventana encogiendola hasta el centro y reponiendo el fondo guardado
+C 0x70C1 0x73E7 argumento de puntos_pinta
+C 0x70C4 0x73E5 argumento de puntos_pinta
+C 0x70CA 0x73E3 argumento de puntos_pinta
+C 0x70D1 0x73ED argumento de puntos_pinta
+C 0x70D7 0x73EB argumento de puntos_pinta
+C 0x70DD 0x73E9 argumento de puntos_pinta
+C 0x70E3 0x73E9 argumento de puntos_pinta
+C 0x70E7 0x73E9 argumento de puntos_pinta
+C 0x70EA 0x73E9 argumento de puntos_pinta
+C 0x70F1 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x70F7 0x73ED argumento de puntos_pinta
+C 0x7101 (cartucho) 0x6110 puntero a las cifras de la puntuacion (940A)
+C 0x7105 0x73E9 argumento de puntos_pinta
+C 0x710B HL = la palabra de (HL)
+C 0x7112 c_ne: HL = 1 si HL != DE, 0 si no
+C 0x7116 0x73EB argumento de puntos_pinta
+C 0x711D c_eq: HL = 1 si HL == DE, 0 si no
+C 0x7120 quita de la pila el argumento que se le paso
+C 0x7121 c_or: HL = HL | DE
+C 0x7129 (cartucho) 0x6110 puntero a las cifras de la puntuacion (940A)
+C 0x712D 0x73E9 argumento de puntos_pinta
+C 0x7133 HL = la palabra de (HL)
+C 0x7138 0x73ED argumento de puntos_pinta
+C 0x713F numero_texto: Escribe el numero BC en el texto DE
+C 0x7145 0x73EB argumento de puntos_pinta
+C 0x7148 0x73ED argumento de puntos_pinta
+C 0x714C 0x73ED argumento de puntos_pinta
+C 0x7152 (cartucho) 0x6110 puntero a las cifras de la puntuacion (940A)
+C 0x715C HL = la palabra de (HL)
+C 0x7161 0x73ED argumento de puntos_pinta
+C 0x7168 numero_texto: Escribe el numero BC en el texto DE
+C 0x716B 0x73E3 argumento de puntos_pinta
+C 0x716F 0x73E5 argumento de puntos_pinta
+C 0x717A texto_fino: Pinta la cadena DE en la posicion en puntos (de la pila) con el color HL
+C 0x717D 0x73E3 argumento de puntos_pinta
+C 0x7181 0x73E5 argumento de puntos_pinta
+C 0x718B 0x73E7 argumento de puntos_pinta
+C 0x7190 texto_fino: Pinta la cadena DE en la posicion en puntos (de la pila) con el color HL
+C 0x7194 0x73F9 argumento de cuenta_pinta
+C 0x7197 0x73F7 argumento de cuenta_pinta
+C 0x719E 0x73FB argumento de cuenta_pinta
+C 0x71A1 0x73F7 argumento de cuenta_pinta
+C 0x71A5 0x73FB argumento de cuenta_pinta
+C 0x71AC numero_texto: Escribe el numero BC en el texto DE
+C 0x71AF 0x73F7 argumento de cuenta_pinta
+C 0x71B6 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x71BF 0x73FD variable de cuenta_pinta
+C 0x71C8 0x73FD variable de cuenta_pinta
+C 0x71CB 0x73FD variable de cuenta_pinta
+C 0x71D4 0x73F9 argumento de cuenta_pinta
+C 0x71D8 0x73FB argumento de cuenta_pinta
+C 0x71DF texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x71E3 0x73FF argumento de puntos_suma
+C 0x71E6 0x73FF argumento de puntos_suma
+C 0x71E9 0x7403 argumento de puntos_suma
+C 0x71EC 0x7401 argumento de puntos_suma
+C 0x71F2 0x7405 argumento de puntos_suma
+C 0x71F8 0x7407 argumento de puntos_suma
+C 0x71FE 0x7407 argumento de puntos_suma
+C 0x7202 0x7407 argumento de puntos_suma
+C 0x7205 0x7407 argumento de puntos_suma
+C 0x720C c_ult: HL = 1 si HL < DE (sin signo), 0 si no
+C 0x7212 0x7401 argumento de puntos_suma
+C 0x7216 0x7401 argumento de puntos_suma
+C 0x721A 0x7405 argumento de puntos_suma
+C 0x721D c_udiv_de: Division sin signo
+C 0x7220 0x7405 argumento de puntos_suma
+C 0x7224 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7227 quita de la pila el argumento que se le paso
+C 0x722C 0x7403 argumento de puntos_suma
+C 0x722F 0x7401 argumento de puntos_suma
+C 0x7232 0x7403 argumento de puntos_suma
+C 0x7239 0x7401 argumento de puntos_suma
+C 0x723C (cartucho) 0x6110 puntero a las cifras de la puntuacion (940A)
+C 0x7240 0x7407 argumento de puntos_suma
+C 0x7246 HL = la palabra de (HL)
+C 0x724B 0x7403 argumento de puntos_suma
+C 0x724F 0x7405 argumento de puntos_suma
+C 0x7256 c_udiv_de: Division sin signo
+C 0x7259 quita de la pila el argumento que se le paso
+C 0x725A c_udiv_de: Division sin signo
+C 0x725D quita de la pila el argumento que se le paso
+C 0x725F (cartucho) 0x6110 puntero a las cifras de la puntuacion (940A)
+C 0x7265 0x7407 argumento de puntos_suma
+C 0x7272 0x7405 argumento de puntos_suma
+C 0x7276 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7279 0x7405 argumento de puntos_suma
+C 0x727F (cartucho) 0x6110 puntero a las cifras de la puntuacion (940A)
+C 0x7289 HL = la palabra de (HL)
+C 0x728E 0x7401 argumento de puntos_suma
+C 0x7292 0x7405 argumento de puntos_suma
+C 0x7295 c_udiv_de: Division sin signo
+C 0x7298 quita de la pila el argumento que se le paso
+C 0x729A (cartucho) 0x6110 puntero a las cifras de la puntuacion (940A)
+C 0x72AD 0x7407 argumento de puntos_suma
+C 0x72B3 0x7407 argumento de puntos_suma
+C 0x72B7 0x7407 argumento de puntos_suma
+C 0x72BA 0x7407 argumento de puntos_suma
+C 0x72C1 c_ult: HL = 1 si HL < DE (sin signo), 0 si no
+C 0x72C7 (cartucho) 0x6110 puntero a las cifras de la puntuacion (940A)
+C 0x72CB 0x7407 argumento de puntos_suma
+C 0x72D1 HL = la palabra de (HL)
+C 0x72D9 c_ult: HL = 1 si HL < DE (sin signo), 0 si no
+C 0x72E3 (cartucho) 0x6110 puntero a las cifras de la puntuacion (940A)
+C 0x72E7 0x7407 argumento de puntos_suma
+C 0x72EE HL = la palabra de (HL)
+C 0x72F5 (cartucho) 0x6110 puntero a las cifras de la puntuacion (940A)
+C 0x72FB 0x7407 argumento de puntos_suma
+C 0x730A (cartucho) 0x6110 puntero a las cifras de la puntuacion (940A)
+C 0x730E 0x7407 argumento de puntos_suma
+C 0x7314 HL = la palabra de (HL)
+C 0x731E (cartucho) 0x6110 puntero a las cifras de la puntuacion (940A)
+C 0x7324 0x7407 argumento de puntos_suma
+C 0x7A47 0x8310 ronda (records)
+C 0x7A4A 0x830E fase (records)
+C 0x7A4E fundido_salida: Para la musica y oscurece la paleta en 8 pasos hasta negro
+C 0x7A54 0x841C puesto (records)
+C 0x7A5A 0x841C puesto (records)
+C 0x7A5E 0x841C puesto (records)
+C 0x7A68 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x7A6B records_pinta: Pinta la tabla
+C 0x7A71 0x8428 puesto nuevo (records)
+C 0x7A77 0x841E cifra o puesto (records)
+C 0x7A7D 0x841E cifra o puesto (records)
+C 0x7A81 0x841E cifra o puesto (records)
+C 0x7A8B c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x7A91 (cartucho) 0x6110 puntero a las cifras de la puntuacion (940A)
+C 0x7A95 0x841E cifra o puesto (records)
+C 0x7A9B HL = la palabra de (HL)
+C 0x7AA0 0x8312 puntero a las cifras de los records
+C 0x7AA4 0x841C puesto (records)
+C 0x7AAB c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7AAE 0x841E cifra o puesto (records)
+C 0x7AB6 HL = la palabra de (HL)
+C 0x7ABB c_ult: HL = 1 si HL < DE (sin signo), 0 si no
+C 0x7AC4 0x8428 puesto nuevo (records)
+C 0x7ACA (cartucho) 0x6110 puntero a las cifras de la puntuacion (940A)
+C 0x7ACE 0x841E cifra o puesto (records)
+C 0x7AD4 HL = la palabra de (HL)
+C 0x7AD9 0x8312 puntero a las cifras de los records
+C 0x7ADD 0x841C puesto (records)
+C 0x7AE4 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7AE7 0x841E cifra o puesto (records)
+C 0x7AEF HL = la palabra de (HL)
+C 0x7AF4 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x7AFD 0x8428 puesto nuevo (records)
+C 0x7B0D c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x7B16 0x841E cifra o puesto (records)
+C 0x7B1C 0x841E cifra o puesto (records)
+C 0x7B20 0x841E cifra o puesto (records)
+C 0x7B28 0x841C puesto (records)
+C 0x7B2D c_ule: HL = 1 si HL <= DE (sin signo), 0 si no
+C 0x7B33 0x8294 puntero a la tabla de nombres
+C 0x7B37 0x841E cifra o puesto (records)
+C 0x7B3E HL = la palabra de (HL)
+C 0x7B43 0x8294 puntero a la tabla de nombres
+C 0x7B47 0x841E cifra o puesto (records)
+C 0x7B4D HL = la palabra de (HL)
+C 0x7B52 c_strcpy: strcpy(HL, DE)
+C 0x7B55 0x8406 puntero a las fases de los records
+C 0x7B59 0x841E cifra o puesto (records)
+C 0x7B5F HL = la palabra de (HL)
+C 0x7B63 0x8406 puntero a las fases de los records
+C 0x7B69 0x841E cifra o puesto (records)
+C 0x7B74 0x83F0 puntero a las rondas de los records
+C 0x7B78 0x841E cifra o puesto (records)
+C 0x7B7E HL = la palabra de (HL)
+C 0x7B82 0x83F0 puntero a las rondas de los records
+C 0x7B88 0x841E cifra o puesto (records)
+C 0x7B96 0x8420 variable de records
+C 0x7B9C 0x8420 variable de records
+C 0x7BA0 0x8420 variable de records
+C 0x7BA3 0x8420 variable de records
+C 0x7BAA c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x7BB0 0x8312 puntero a las cifras de los records
+C 0x7BB4 0x841E cifra o puesto (records)
+C 0x7BBB c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7BBE 0x8420 variable de records
+C 0x7BC6 HL = la palabra de (HL)
+C 0x7BCA 0x8312 puntero a las cifras de los records
+C 0x7BD0 0x841E cifra o puesto (records)
+C 0x7BD7 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7BDA 0x8420 variable de records
+C 0x7BEF 0x841E cifra o puesto (records)
+C 0x7BF5 0x841E cifra o puesto (records)
+C 0x7BF9 0x841E cifra o puesto (records)
+C 0x7BFC 0x841E cifra o puesto (records)
+C 0x7C03 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x7C09 (cartucho) 0x6110 puntero a las cifras de la puntuacion (940A)
+C 0x7C0D 0x841E cifra o puesto (records)
+C 0x7C13 HL = la palabra de (HL)
+C 0x7C17 0x8312 puntero a las cifras de los records
+C 0x7C1D 0x841C puesto (records)
+C 0x7C24 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7C27 0x841E cifra o puesto (records)
+C 0x7C36 0x8310 ronda (records)
+C 0x7C39 0x83F0 puntero a las rondas de los records
+C 0x7C3F 0x841C puesto (records)
+C 0x7C49 0x830E fase (records)
+C 0x7C4C 0x8406 puntero a las fases de los records
+C 0x7C52 0x841C puesto (records)
+C 0x7C5C 0x841C puesto (records)
+C 0x7C5F 0x8428 puesto nuevo (records)
+C 0x7C62 0x8294 puntero a la tabla de nombres
+C 0x7C66 0x8428 puesto nuevo (records)
+C 0x7C6C HL = la palabra de (HL)
+C 0x7C7F records_pinta: Pinta la tabla
+C 0x7C87 borra_pagina0: HMMV de toda la pagina 0 con el byte A (512 x 212 = 0x200 x 0xD4)
+C 0x7C98 ventana_marco: Un recuadro
+C 0x7C9E 0x612A cancion
+C 0x7CA4 0x8426 variable de records_pinta
+C 0x7CAB 0x8426 variable de records_pinta
+C 0x7CB6 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x7CBC 0x8426 variable de records_pinta
+C 0x7CC1 0x8426 variable de records_pinta
+C 0x7CC8 0x8426 variable de records_pinta
+C 0x7CD3 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x7CD6 0x8426 variable de records_pinta
+C 0x7CDA 0x8426 variable de records_pinta
+C 0x7CE0 0x841C puesto (records)
+C 0x7CE6 0x841C puesto (records)
+C 0x7CEA 0x841C puesto (records)
+C 0x7CED 0x841C puesto (records)
+C 0x7CF4 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x7CF7 records_fin: La musica de los records y, si hay puesto nuevo, el nombre (7E88)
+C 0x7CFA 0x841C puesto (records)
+C 0x7CFF 0x842A variable de records_pinta
+C 0x7D06 numero_texto: Escribe el numero BC en el texto DE
+C 0x7D09 0x8428 puesto nuevo (records)
+C 0x7D0D 0x841C puesto (records)
+C 0x7D10 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x7D19 0x8436 variable de records_pinta
+C 0x7D22 0x8436 variable de records_pinta
+C 0x7D29 0x8426 variable de records_pinta
+C 0x7D2D 0x842A variable de records_pinta
+C 0x7D33 0x8436 variable de records_pinta
+C 0x7D38 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x7D3F 0x8426 variable de records_pinta
+C 0x7D43 0x8294 puntero a la tabla de nombres
+C 0x7D47 0x841C puesto (records)
+C 0x7D4D HL = la palabra de (HL)
+C 0x7D55 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x7D58 0x83F0 puntero a las rondas de los records
+C 0x7D5C 0x841C puesto (records)
+C 0x7D62 HL = la palabra de (HL)
+C 0x7D67 0x842A variable de records_pinta
+C 0x7D6E numero_texto: Escribe el numero BC en el texto DE
+C 0x7D75 0x8426 variable de records_pinta
+C 0x7D79 0x842A variable de records_pinta
+C 0x7D7D 0x8436 variable de records_pinta
+C 0x7D80 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x7D83 0x8406 puntero a las fases de los records
+C 0x7D87 0x841C puesto (records)
+C 0x7D8D HL = la palabra de (HL)
+C 0x7D92 0x842A variable de records_pinta
+C 0x7D99 numero_texto: Escribe el numero BC en el texto DE
+C 0x7DA0 0x8426 variable de records_pinta
+C 0x7DA4 0x842A variable de records_pinta
+C 0x7DA8 0x8436 variable de records_pinta
+C 0x7DAB texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x7DB1 0x841E cifra o puesto (records)
+C 0x7DB7 0x841E cifra o puesto (records)
+C 0x7DBB 0x841E cifra o puesto (records)
+C 0x7DBE 0x841E cifra o puesto (records)
+C 0x7DC5 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x7DCB 0x8312 puntero a las cifras de los records
+C 0x7DCF 0x841C puesto (records)
+C 0x7DD6 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7DD9 0x841E cifra o puesto (records)
+C 0x7DE1 HL = la palabra de (HL)
+C 0x7DE5 (cartucho) 0x6110 puntero a las cifras de la puntuacion (940A)
+C 0x7DEB 0x841E cifra o puesto (records)
+C 0x7DFE c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7E02 0x8426 variable de records_pinta
+C 0x7E09 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7E0C 0x8436 variable de records_pinta
+C 0x7E11 (cartucho) puntos_pinta: Pinta la puntuacion (las 10 cifras de 940A, sin los ceros de delante) en la posi
+C 0x7E14 0x8426 variable de records_pinta
+C 0x7E18 0x8426 variable de records_pinta
+C 0x7E28 hmmm_01: HMMM (0xD0) copia un rectangulo de VRAM a VRAM
+C 0x7E2E fundido_entrada: Pone la musica de 612A, enciende la pantalla y lleva la paleta de trabajo hasta 
+C 0x7E31 0x8428 puesto nuevo (records)
+C 0x7E38 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x7E3E 0x8294 puntero a la tabla de nombres
+C 0x7E42 0x8428 puesto nuevo (records)
+C 0x7E48 HL = la palabra de (HL)
+C 0x7E4C 0x8428 puesto nuevo (records)
+C 0x7E51 nombre_pide: Pide el nombre (9 letras) para el record DE
+C 0x7E63 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x7E66 musica_estado: Pregunta al motor (orden 8)
+C 0x7E6D c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x7E76 tecla_alguna: L = 1 si hay algo pulsado (cursores, espacio, mando...), 0 si no
+C 0x7E7C c_ne: HL = 1 si HL != DE, 0 si no
+C 0x7E88 0x846B argumento de nombre_pide
+C 0x7E8B 0x846D argumento de nombre_pide
+C 0x7E92 0x846D argumento de nombre_pide
+C 0x7E9B 0x849A argumento de nombre_pide
+C 0x7EA1 0x84A2 argumento de nombre_pide
+C 0x7EA4 0x846B argumento de nombre_pide
+C 0x7EAC 0x849C variable de nombre_pide
+C 0x7EBD ventana_marco: Un recuadro
+C 0x7EC3 0x84AC variable de nombre_pide
+C 0x7EC9 0x84AC variable de nombre_pide
+C 0x7ECD 0x84AC variable de nombre_pide
+C 0x7ED0 0x84AC variable de nombre_pide
+C 0x7ED7 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x7EE0 0x84AA variable de nombre_pide
+C 0x7EE6 0x84AA variable de nombre_pide
+C 0x7EEA 0x84AA variable de nombre_pide
+C 0x7EED 0x84AA variable de nombre_pide
+C 0x7EF4 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x7EFA 0x84AE variable de nombre_pide
+C 0x7EFE 0x846F variable de nombre_letra, nombre_pide
+C 0x7F02 0x84AA variable de nombre_pide
+C 0x7F07 0x84AC variable de nombre_pide
+C 0x7F0E c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7F11 quita de la pila el argumento que se le paso
+C 0x7F19 0x84AA variable de nombre_pide
+C 0x7F22 0x84AC variable de nombre_pide
+C 0x7F2B 0x84AE variable de nombre_pide
+C 0x7F32 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x7F3E 0x84A6 variable de nombre_letra, nombre_pide
+C 0x7F44 0x84A8 variable de nombre_letra, nombre_pide
+C 0x7F4A 0x84A4 variable de nombre_pide
+C 0x7F50 0x8490 variable de nombre_pide
+C 0x7F56 0x8490 variable de nombre_pide
+C 0x7F5A 0x8490 variable de nombre_pide
+C 0x7F5D 0x8490 variable de nombre_pide
+C 0x7F64 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x7F6A direccion_nueva_b: Como direccion_nueva (AB19) con la otra lista de teclas (AC6B)
+C 0x7F70 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x7F7C 0x8496 variable de nombre_pide
+C 0x7F87 0x849A argumento de nombre_pide
+C 0x7F8E c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7F94 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7F98 0x849C variable de nombre_pide
+C 0x7F9F c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7FA2 quita de la pila el argumento que se le paso
+C 0x7FA4 0x849E variable de nombre_pide
+C 0x7FA7 0x84A6 variable de nombre_letra, nombre_pide
+C 0x7FB2 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7FB8 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7FBC 0x84A8 variable de nombre_letra, nombre_pide
+C 0x7FC7 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x7FCA quita de la pila el argumento que se le paso
+C 0x7FCC 0x84A0 variable de nombre_pide
+C 0x7FCF direccion_nueva_b: Como direccion_nueva (AB19) con la otra lista de teclas (AC6B)
+C 0x7FD2 0x8494 variable de nombre_pide
+C 0x7FD5 0x8494 variable de nombre_pide
+C 0x7FDC c_eq: HL = 1 si HL == DE, 0 si no
+C 0x7FE2 0x84A4 variable de nombre_pide
+C 0x7FE9 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x7FED 0x849A argumento de nombre_pide
+C 0x7FF4 c_ne: HL = 1 si HL != DE, 0 si no
+C 0x7FF7 quita de la pila el argumento que se le paso
+C 0x7FF8 c_and: HL = HL & DE
+C 0x8004 0x849E variable de nombre_pide
+C 0x800B letra_pinta: Pinta la letra de (pila) en la posicion DE con el color HL
+C 0x800E 0x849A argumento de nombre_pide
+C 0x8012 0x849A argumento de nombre_pide
+C 0x8015 0x8490 variable de nombre_pide
+C 0x8019 0x8490 variable de nombre_pide
+C 0x801C 0x849A argumento de nombre_pide
+C 0x8023 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x8029 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x802D 0x849C variable de nombre_pide
+C 0x8034 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x8037 quita de la pila el argumento que se le paso
+C 0x8039 0x849E variable de nombre_pide
+C 0x8040 0x849E variable de nombre_pide
+C 0x8047 letra_pinta: Pinta la letra de (pila) en la posicion DE con el color HL
+C 0x804A direccion_nueva_b: Como direccion_nueva (AB19) con la otra lista de teclas (AC6B)
+C 0x8050 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x81A9 0x84B8 argumento de nombre_letra
+C 0x81AC 0x84B6 argumento de nombre_letra
+C 0x81B0 0x84A6 variable de nombre_letra, nombre_pide
+C 0x81BB c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x81C1 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x81C5 0x84A8 variable de nombre_letra, nombre_pide
+C 0x81D0 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x81D3 quita de la pila el argumento que se le paso
+C 0x81D5 0x84BC variable de nombre_letra
+C 0x81D8 0x84B6 argumento de nombre_letra
+C 0x81DF c_eq: HL = 1 si HL == DE, 0 si no
+C 0x81E5 0x84A6 variable de nombre_letra, nombre_pide
+C 0x81E9 0x84A6 variable de nombre_letra, nombre_pide
+C 0x81EC 0x84A6 variable de nombre_letra, nombre_pide
+C 0x81F3 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x81FC 0x84A6 variable de nombre_letra, nombre_pide
+C 0x81FF 0x84B6 argumento de nombre_letra
+C 0x8206 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x820C 0x84A6 variable de nombre_letra, nombre_pide
+C 0x8210 0x84A6 variable de nombre_letra, nombre_pide
+C 0x8213 0x84A6 variable de nombre_letra, nombre_pide
+C 0x8217 0xFFFF variable de pagina0_pon
+C 0x821A c_eq: HL = 1 si HL == DE, 0 si no
+C 0x8223 0x84A6 variable de nombre_letra, nombre_pide
+C 0x8226 0x84B6 argumento de nombre_letra
+C 0x822D c_eq: HL = 1 si HL == DE, 0 si no
+C 0x8231 0x84B6 argumento de nombre_letra
+C 0x8238 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x823B quita de la pila el argumento que se le paso
+C 0x823C c_or: HL = HL | DE
+C 0x8244 0x84A8 variable de nombre_letra, nombre_pide
+C 0x824C 0x84A8 variable de nombre_letra, nombre_pide
+C 0x8250 0x84A8 variable de nombre_letra, nombre_pide
+C 0x8256 0x84A8 variable de nombre_letra, nombre_pide
+C 0x825A 0x84A8 variable de nombre_letra, nombre_pide
+C 0x825D 0x84A6 variable de nombre_letra, nombre_pide
+C 0x8261 0x84A8 variable de nombre_letra, nombre_pide
+C 0x8268 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x826B quita de la pila el argumento que se le paso
+C 0x826D 0x84BA variable de nombre_letra
+C 0x8270 0x84B8 argumento de nombre_letra
+C 0x8274 0x84BA variable de nombre_letra
+C 0x8277 c_ne: HL = 1 si HL != DE, 0 si no
+C 0x827D 0x846F variable de nombre_letra, nombre_pide
+C 0x8281 0x84B8 argumento de nombre_letra
+C 0x8286 0x84BC variable de nombre_letra
+C 0x828D letra_pinta: Pinta la letra de (pila) en la posicion DE con el color HL
+C 0x8290 0x84BA variable de nombre_letra
+C 0x8A57 0x9FC2 ensenar la siguiente
+C 0x8A5D 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x8A63 0x9F9E primera vez
+C 0x8A6C 0x9FC4 estado (0 presentacion, 1 jugar, 2 fin de fase)
+C 0x8A75 c_cmp: Compara HL con DE con signo
+C 0x8A7B 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x8A85 rand: rand(HL) del juego
+C 0x8A89 0x9FC4 estado (0 presentacion, 1 jugar, 2 fin de fase)
+C 0x8A8C HL = 0?
+C 0x8A95 0x9FC4 estado (0 presentacion, 1 jugar, 2 fin de fase)
+C 0x8A99 0x9FC4 estado (0 presentacion, 1 jugar, 2 fin de fase)
+C 0x8A9C HL = 0?
+C 0x8AA6 c_mul: Multiplicacion
+C 0x8AB0 0x9FC4 estado (0 presentacion, 1 jugar, 2 fin de fase)
+C 0x8AB4 0x9FC4 estado (0 presentacion, 1 jugar, 2 fin de fase)
+C 0x8AB7 HL = 0?
+C 0x8AC8 rand: rand(HL) del juego
+C 0x8AD2 0x9FBA lo elegido
+C 0x8AD8 c_div: Division con signo
+C 0x8ADB 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x8ADE 0x9FBA lo elegido
+C 0x8AE4 c_div: Division con signo
+C 0x8AE8 0x9FB8 fase (STAGE en pantalla, 0-9)
+C 0x8AEE 0x9F98 vidas
+C 0x8AF4 0x9FBC fase nueva
+C 0x8AFD c_cmp: Compara HL con DE con signo
+C 0x8B09 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x8B0C 0x9F9C guion de demostracion (0 o 1)
+C 0x8B12 0x9FC4 estado (0 presentacion, 1 jugar, 2 fin de fase)
+C 0x8B1D HL = la palabra de (HL)
+C 0x8B21 0x9FB6 filas de basura (84BE)
+C 0x8B2C HL = la palabra de (HL)
+C 0x8B30 0x9FB2 espera por fila (84D2)
+C 0x8B3B HL = la palabra de (HL)
+C 0x8B3F 0x9FAE lineas de la fase (25)
+C 0x8B45 0x9FB0 lineas hechas
+C 0x8B4B 0x9F9A espera de la repeticion de tecla
+C 0x8B51 0x9FA0 filas de caida libre (puntos de D)
+C 0x8B57 HL = BC
+C 0x8B5C c_cmp: Compara HL con DE con signo
+C 0x8B62 HL = BC
+C 0x8B65 0x9F90 jugadas de 1 linea
+C 0x8B76 rand: rand(HL) del juego
+C 0x8B79 0x9FA2 pieza siguiente
+C 0x8B7F rand: rand(HL) del juego
+C 0x8B82 0x9FA4 giro de la siguiente
+C 0x8B85 0x9FB8 fase (STAGE en pantalla, 0-9)
+C 0x8B8B 0x9FAE lineas de la fase (25)
+C 0x8B8F 0x9FB0 lineas hechas
+C 0x8B95 0x9FB8 fase (STAGE en pantalla, 0-9)
+C 0x8B99 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x8B9F 0x9F98 vidas
+C 0x8BA5 0x9FBC fase nueva
+C 0x8BA9 0x9FB6 filas de basura (84BE)
+C 0x8BBB 0x9FB8 fase (STAGE en pantalla, 0-9)
+C 0x8BBF 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x8BC8 BC = HL
+C 0x8BCA 0x9FA2 pieza siguiente
+C 0x8BD1 pinta_siguiente: Pinta (o borra, HL = 0) la pieza siguiente DE con el giro BC en su recuadro (99C
+C 0x8BD4 0x9FA2 pieza siguiente
+C 0x8BD7 0x9FA6 pieza
+C 0x8BDA 0x9FA4 giro de la siguiente
+C 0x8BDD 0x9FA8 giro
+C 0x8BE0 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x8BEA 0x9FA6 pieza
+C 0x8BED itoa: Escribe el numero HL en la cadena DE (en base BC, con A040) y la devuelve
+C 0x8BF0 quita de la pila el argumento que se le paso
+C 0x8BF4 guion_anade: Anade el texto HL al guion de demostracion de la ronda DE (0 o 1
+C 0x8BF7 HL = 0?
+C 0x8C02 0x9FA8 giro
+C 0x8C05 itoa: Escribe el numero HL en la cadena DE (en base BC, con A040) y la devuelve
+C 0x8C09 0x9F9C guion de demostracion (0 o 1)
+C 0x8C0F c_mul: Multiplicacion
+C 0x8C17 c_strcat: strcat(HL, DE)
+C 0x8C20 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x8C27 guion_anade: Anade el texto HL al guion de demostracion de la ronda DE (0 o 1
+C 0x8C2D 0x9FAC X de la pieza
+C 0x8C33 0x9FAA Y de la pieza
+C 0x8C39 rand: rand(HL) del juego
+C 0x8C3C 0x9FA2 pieza siguiente
+C 0x8C42 rand: rand(HL) del juego
+C 0x8C45 0x9FA4 giro de la siguiente
+C 0x8C4D 0x9FA8 giro
+C 0x8C51 0x9FA6 pieza
+C 0x8C54 pieza * 4
+C 0x8C56 + giro: una de las 28 entradas
+C 0x8C57 palabras
+C 0x8C58 la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x8C5C el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x8C5F 0x9FAA Y de la pieza
+C 0x8C63 0x9FAC X de la pieza
+C 0x8C66 pinta_pieza: Pinta la pieza (dibujo BC) en la casilla X = HL, Y = DE del pozo con el color de
+C 0x8C69 quita de la pila el argumento que se le paso
+C 0x8C6E 0x9FAC X de la pieza
+C 0x8C71 BC = HL
+C 0x8C73 0x9FA8 giro
+C 0x8C77 0x9FA6 pieza
+C 0x8C7A pieza * 4
+C 0x8C7C + giro: una de las 28 entradas
+C 0x8C7D palabras
+C 0x8C7E la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x8C82 el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x8C85 0x9FA6 pieza
+C 0x8C88 (cartucho) cabe: 1 si la pieza (dibujo de 4 x 4 en DE) cabe en X = BC, Y = arg
+C 0x8C8B quita de la pila el argumento que se le paso
+C 0x8C8C HL = 0?
+C 0x8C9A 0x9FC0 pieza posada
+C 0x8C9D HL = 0?
+C 0x8CA5 espera: Espera ocupada
+C 0x8CAC 0x9FA8 giro
+C 0x8CB0 0x9FA6 pieza
+C 0x8CB3 pieza * 4
+C 0x8CB5 + giro: una de las 28 entradas
+C 0x8CB6 palabras
+C 0x8CB7 la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x8CBB el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x8CBE 0x9FAA Y de la pieza
+C 0x8CC2 0x9FAC X de la pieza
+C 0x8CC5 pinta_pieza: Pinta la pieza (dibujo BC) en la casilla X = HL, Y = DE del pozo con el color de
+C 0x8CC8 quita de la pila el argumento que se le paso
+C 0x8CCC espera: Espera ocupada
+C 0x8CD3 0x9FA8 giro
+C 0x8CD7 0x9FA6 pieza
+C 0x8CDA pieza * 4
+C 0x8CDC + giro: una de las 28 entradas
+C 0x8CDD palabras
+C 0x8CDE la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x8CE2 el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x8CE5 0x9FAA Y de la pieza
+C 0x8CE9 0x9FAC X de la pieza
+C 0x8CEC pinta_pieza: Pinta la pieza (dibujo BC) en la casilla X = HL, Y = DE del pozo con el color de
+C 0x8CEF quita de la pila el argumento que se le paso
+C 0x8CF3 espera: Espera ocupada
+C 0x8CFA 0x9FA8 giro
+C 0x8CFE 0x9FA6 pieza
+C 0x8D01 pieza * 4
+C 0x8D03 + giro: una de las 28 entradas
+C 0x8D04 palabras
+C 0x8D05 la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x8D09 el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x8D0C 0x9FAA Y de la pieza
+C 0x8D10 0x9FAC X de la pieza
+C 0x8D13 pinta_pieza: Pinta la pieza (dibujo BC) en la casilla X = HL, Y = DE del pozo con el color de
+C 0x8D16 quita de la pila el argumento que se le paso
+C 0x8D1A espera: Espera ocupada
+C 0x8D1D 0x9FA6 pieza
+C 0x8D22 0x9FA8 giro
+C 0x8D26 0x9FA6 pieza
+C 0x8D29 pieza * 4
+C 0x8D2B + giro: una de las 28 entradas
+C 0x8D2C palabras
+C 0x8D2D la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x8D31 el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x8D34 0x9FAA Y de la pieza
+C 0x8D38 0x9FAC X de la pieza
+C 0x8D3B pinta_pieza: Pinta la pieza (dibujo BC) en la casilla X = HL, Y = DE del pozo con el color de
+C 0x8D3E quita de la pila el argumento que se le paso
+C 0x8D42 espera: Espera ocupada
+C 0x8D48 0x9FC4 estado (0 presentacion, 1 jugar, 2 fin de fase)
+C 0x8D51 BC = HL
+C 0x8D53 0x9FA2 pieza siguiente
+C 0x8D57 0x9FC2 ensenar la siguiente
+C 0x8D5A pinta_siguiente: Pinta (o borra, HL = 0) la pieza siguiente DE con el giro BC en su recuadro (99C
+C 0x8D60 HL = 0?
+C 0x8D68 HL = 0?
+C 0x8D73 0x9F9E primera vez
+C 0x8D79 0x9FB2 espera por fila (84D2)
+C 0x8D7F 0xB99C reloj (+9 por cuadro)
+C 0x8D86 0xB99C reloj (+9 por cuadro)
+C 0x8D89 c_cmp: Compara HL con DE con signo
+C 0x8D8F 0x9FC0 pieza posada
+C 0x8D92 HL = 0?
+C 0x8D9A HL = 0?
+C 0x8D9F 0x9F9A espera de la repeticion de tecla
+C 0x8DA3 0x9F9A espera de la repeticion de tecla
+C 0x8DA9 0x9FBE tecla
+C 0x8DAC HL = 1?
+C 0x8DB2 HL = 2?
+C 0x8DB9 HL = 3?
+C 0x8DC0 HL = 4?
+C 0x8DC7 HL = 5?
+C 0x8DCE HL = 6?
+C 0x8DDB HL = 0?
+C 0x8DE0 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x8DE4 0x9FAA Y de la pieza
+C 0x8DE8 0x9FAC X de la pieza
+C 0x8DEB BC = HL
+C 0x8DED 0x9FA8 giro
+C 0x8DF1 0x9FA6 pieza
+C 0x8DF4 (cartucho) girar: Gira la pieza HL (giro DE + 1, de 3 a 0) si cabe en X BC, Y arg
+C 0x8DF7 quita de la pila el argumento que se le paso
+C 0x8DF9 0x9FA8 giro
+C 0x8E02 c_div: Division con signo
+C 0x8E05 0x9F9A espera de la repeticion de tecla
+C 0x8E0E HL = 0?
+C 0x8E13 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x8E17 0xFFFF variable de pagina0_pon
+C 0x8E1B 0x9FAA Y de la pieza
+C 0x8E1F 0x9FAC X de la pieza
+C 0x8E22 BC = HL
+C 0x8E24 0x9FA8 giro
+C 0x8E28 0x9FA6 pieza
+C 0x8E2B (cartucho) mover: Mueve la pieza HL (giro DE, X BC, Y arg) DX = arg2 columnas si cabe
+C 0x8E2E quita de la pila el argumento que se le paso
+C 0x8E31 0x9FAC X de la pieza
+C 0x8E34 0x9FB2 espera por fila (84D2)
+C 0x8E3A c_div: Division con signo
+C 0x8E3D 0x9F9A espera de la repeticion de tecla
+C 0x8E46 HL = 0?
+C 0x8E4B 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x8E53 0x9FAA Y de la pieza
+C 0x8E57 0x9FAC X de la pieza
+C 0x8E5A BC = HL
+C 0x8E5C 0x9FA8 giro
+C 0x8E60 0x9FA6 pieza
+C 0x8E63 (cartucho) mover: Mueve la pieza HL (giro DE, X BC, Y arg) DX = arg2 columnas si cabe
+C 0x8E66 quita de la pila el argumento que se le paso
+C 0x8E69 0x9FAC X de la pieza
+C 0x8E6C 0x9FB2 espera por fila (84D2)
+C 0x8E72 c_div: Division con signo
+C 0x8E75 0x9F9A espera de la repeticion de tecla
+C 0x8E7F 0x9FAC X de la pieza
+C 0x8E82 BC = HL
+C 0x8E84 0x9FA8 giro
+C 0x8E88 0x9FA6 pieza
+C 0x8E8B dejar_caer: Busca cuantas filas puede bajar la pieza (9426 fila a fila), sonido 3, la borra,
+C 0x8E8E quita de la pila el argumento que se le paso
+C 0x8E90 0x9FAA Y de la pieza
+C 0x8E94 0x9FAA Y de la pieza
+C 0x8E97 0x9FA0 filas de caida libre (puntos de D)
+C 0x8E9B 0x9FA0 filas de caida libre (puntos de D)
+C 0x8EA1 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x8EA8 guion_anade: Anade el texto HL al guion de demostracion de la ronda DE (0 o 1
+C 0x8EAE 0x9FC0 pieza posada
+C 0x8EB4 HL = 4?
+C 0x8EC1 HL = 1?
+C 0x8ED0 0x9FC2 ensenar la siguiente
+C 0x8ED3 0x9FA4 giro de la siguiente
+C 0x8ED6 BC = HL
+C 0x8ED8 0x9FA2 pieza siguiente
+C 0x8EDC 0x9FC2 ensenar la siguiente
+C 0x8EDF pinta_siguiente: Pinta (o borra, HL = 0) la pieza siguiente DE con el giro BC en su recuadro (99C
+C 0x8EE2 direccion_nueva: La direccion pulsada (AB18 la de antes)
+C 0x8EE5 HL = 5?
+C 0x8EF2 direccion_nueva: La direccion pulsada (AB18 la de antes)
+C 0x8EF5 0x9FBE tecla
+C 0x8EF8 HL = 0?
+C 0x8EFD direccion_nueva: La direccion pulsada (AB18 la de antes)
+C 0x8F00 0x9FBE tecla
+C 0x8F03 HL = 0?
+C 0x8F0B 0xB99C reloj (+9 por cuadro)
+C 0x8F17 HL = 0?
+C 0x8F1C 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x8F20 0x9FAA Y de la pieza
+C 0x8F24 0x9FAC X de la pieza
+C 0x8F27 BC = HL
+C 0x8F29 0x9FA8 giro
+C 0x8F2D 0x9FA6 pieza
+C 0x8F30 (cartucho) bajar: Baja la pieza una fila si cabe ("+" al guion) y vuelve 0
+C 0x8F33 quita de la pila el argumento que se le paso
+C 0x8F35 0x9FC0 pieza posada
+C 0x8F38 HL = 0?
+C 0x8F41 0x9FAA Y de la pieza
+C 0x8F4A BC = HL
+C 0x8F4C BC = 0?
+C 0x8F54 0x9F8E lineas por jugada (9F8E + 2 * n: n = 1..4)
+C 0x8F65 0x9FB0 lineas hechas
+C 0x8F69 0x9FB0 lineas hechas
+C 0x8F6C marcador_lineas: Pinta las lineas que faltan (DE - HL
+C 0x8F75 c_cmp: Compara HL con DE con signo
+C 0x8F7E 0x9FC4 estado (0 presentacion, 1 jugar, 2 fin de fase)
+C 0x8F85 0x9FB0 lineas hechas
+C 0x8F88 c_cmp: Compara HL con DE con signo
+C 0x8F8E 0x9FC4 estado (0 presentacion, 1 jugar, 2 fin de fase)
+C 0x8F91 HL = 2?
+C 0x8F9B BC = HL
+C 0x8F9D 0x9FA2 pieza siguiente
+C 0x8FA4 pinta_siguiente: Pinta (o borra, HL = 0) la pieza siguiente DE con el giro BC en su recuadro (99C
+C 0x8FAD 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x8FB4 guion_anade: Anade el texto HL al guion de demostracion de la ronda DE (0 o 1
+C 0x8FBB 0x9FB0 lineas hechas
+C 0x8FBE c_cmp: Compara HL con DE con signo
+C 0x8FC8 0x9F96 jugadas de 4 lineas (tetris)
+C 0x8FCC 0x9F94 jugadas de 3 lineas
+C 0x8FCF BC = HL
+C 0x8FD1 0x9F92 jugadas de 2 lineas
+C 0x8FD5 0x9F90 jugadas de 1 linea
+C 0x8FD8 resumen_ronda: El resumen de la fase en una ventana
+C 0x8FDB quita de la pila el argumento que se le paso
+C 0x8FE1 0x9FB8 fase (STAGE en pantalla, 0-9)
+C 0x8FEE 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x8FF7 0x9FB8 fase (STAGE en pantalla, 0-9)
+C 0x8FFA 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x8FFE 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x9001 HL = 6?
+C 0x9008 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x900C 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x9012 0x9FBC fase nueva
+C 0x901C 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x9025 espera: Espera ocupada
+C 0x9028 0x9FB8 fase (STAGE en pantalla, 0-9)
+C 0x902C 0x9FB8 fase (STAGE en pantalla, 0-9)
+C 0x9030 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x9039 espera: Espera ocupada
+C 0x903C 0x9FB8 fase (STAGE en pantalla, 0-9)
+C 0x9040 0x9FB8 fase (STAGE en pantalla, 0-9)
+C 0x9044 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x904D espera: Espera ocupada
+C 0x9050 0x9FB8 fase (STAGE en pantalla, 0-9)
+C 0x9054 0x9FB8 fase (STAGE en pantalla, 0-9)
+C 0x9058 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x9061 espera: Espera ocupada
+C 0x9064 0x9FB8 fase (STAGE en pantalla, 0-9)
+C 0x9068 0x9FB8 fase (STAGE en pantalla, 0-9)
+C 0x906C 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x9075 0x9FBC fase nueva
+C 0x907E llena_pozo: Llena el pozo (filas 2 a 0x17) con el color HL y lo repinta
+C 0x9084 espera: Espera ocupada
+C 0x9087 0x9F98 vidas
+C 0x908B 0x9F98 vidas
+C 0x908E marcador_vidas: Pinta las vidas (HL)
+C 0x9094 espera: Espera ocupada
+C 0x9097 0x9F98 vidas
+C 0x909B 0x9F98 vidas
+C 0x909E marcador_vidas: Pinta las vidas (HL)
+C 0x90A4 espera: Espera ocupada
+C 0x90A7 0x9F98 vidas
+C 0x90AB 0x9F98 vidas
+C 0x90AE marcador_vidas: Pinta las vidas (HL)
+C 0x90B4 espera: Espera ocupada
+C 0x90B7 0x9F98 vidas
+C 0x90BB 0x9F98 vidas
+C 0x90BE marcador_vidas: Pinta las vidas (HL)
+C 0x90C4 espera: Espera ocupada
+C 0x90C7 0x9F98 vidas
+C 0x90CB 0x9F98 vidas
+C 0x90CE marcador_vidas: Pinta las vidas (HL)
+C 0x90D4 llena_pozo: Llena el pozo (filas 2 a 0x17) con el color HL y lo repinta
+C 0x90DB 0x9F96 jugadas de 4 lineas (tetris)
+C 0x90DF 0x9F94 jugadas de 3 lineas
+C 0x90E2 BC = HL
+C 0x90E4 0x9F92 jugadas de 2 lineas
+C 0x90E8 0x9F90 jugadas de 1 linea
+C 0x90EB resumen_ronda: El resumen de la fase en una ventana
+C 0x90EE quita de la pila el argumento que se le paso
+C 0x90F3 0x9FBC fase nueva
+C 0x90F9 HL = 0?
+C 0x9101 HL = 0?
+C 0x9109 0x9FB4 ronda (ROUND en pantalla, 0-5)
+C 0x9110 records: La tabla de records (10)
+C 0x9116 HL = 0?
+C 0x9124 0x9FCA pieza (pinta_siguiente)
+C 0x9127 HL = BC
+C 0x9129 0x9FC8 giro (pinta_siguiente)
+C 0x912D 0x9FCA pieza (pinta_siguiente)
+C 0x9131 c_mul: Multiplicacion
+C 0x9135 0x9FC8 giro (pinta_siguiente)
+C 0x9139 0x9FCA pieza (pinta_siguiente)
+C 0x913C pieza * 4
+C 0x913E + giro: una de las 28 entradas
+C 0x913F palabras
+C 0x9140 la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x9144 el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x9147 0xFFFF variable de pagina0_pon
+C 0x914A 0xFFFF variable de pagina0_pon
+C 0x914D pinta_dibujo: Pinta un dibujo de 4 x 4 (BC) de bloques HL en la casilla (DE, pila)
+C 0x9150 quita de la pila el argumento que se le paso
+C 0x9152 0x9FD0 pieza (mover)
+C 0x9156 0x9FCE giro (mover)
+C 0x9159 HL = BC
+C 0x915B 0x9FCC X (mover)
+C 0x915E c_lee_arg4: HL = la palabra de la pila 4 bytes por encima
+C 0x9162 c_lee_arg8: HL = la palabra de la pila 8 bytes por encima (un argumento)
+C 0x9166 0x9FCC X (mover)
+C 0x916A BC = HL
+C 0x916C 0x9FCE giro (mover)
+C 0x9170 0x9FD0 pieza (mover)
+C 0x9173 pieza * 4
+C 0x9175 + giro: una de las 28 entradas
+C 0x9176 palabras
+C 0x9177 la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x917B el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x917E 0x9FD0 pieza (mover)
+C 0x9181 (cartucho) cabe: 1 si la pieza (dibujo de 4 x 4 en DE) cabe en X = BC, Y = arg
+C 0x9184 quita de la pila el argumento que se le paso
+C 0x9185 HL = 0?
+C 0x918D sonido: Efecto de sonido HL (0-5) al motor
+C 0x9194 0x9FCE giro (mover)
+C 0x9198 0x9FD0 pieza (mover)
+C 0x919B pieza * 4
+C 0x919D + giro: una de las 28 entradas
+C 0x919E palabras
+C 0x919F la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x91A3 el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x91A6 c_lee_arg6: HL = la palabra de la pila 6 bytes por encima
+C 0x91AA 0x9FCC X (mover)
+C 0x91AD pinta_pieza: Pinta la pieza (dibujo BC) en la casilla X = HL, Y = DE del pozo con el color de
+C 0x91B0 quita de la pila el argumento que se le paso
+C 0x91B1 c_lee_arg6: HL = la palabra de la pila 6 bytes por encima
+C 0x91B5 0x9FCC X (mover)
+C 0x91B9 0x9FCC X (mover)
+C 0x91BC 0x9FD0 pieza (mover)
+C 0x91C1 0x9FCE giro (mover)
+C 0x91C5 0x9FD0 pieza (mover)
+C 0x91C8 pieza * 4
+C 0x91CA + giro: una de las 28 entradas
+C 0x91CB palabras
+C 0x91CC la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x91D0 el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x91D3 c_lee_arg6: HL = la palabra de la pila 6 bytes por encima
+C 0x91D7 0x9FCC X (mover)
+C 0x91DA pinta_pieza: Pinta la pieza (dibujo BC) en la casilla X = HL, Y = DE del pozo con el color de
+C 0x91DD quita de la pila el argumento que se le paso
+C 0x91E1 c_lee_arg8: HL = la palabra de la pila 8 bytes por encima (un argumento)
+C 0x91E5 c_lee_arg8: HL = la palabra de la pila 8 bytes por encima (un argumento)
+C 0x91E8 HL = 1?
+C 0x91F8 guion_anade: Anade el texto HL al guion de demostracion de la ronda DE (0 o 1
+C 0x91FB 0x9FCC X (mover)
+C 0x9203 0x9FD8 pieza (dejar_caer)
+C 0x9207 0x9FD6 giro (dejar_caer)
+C 0x920A HL = BC
+C 0x920C 0x9FD4 X (dejar_caer)
+C 0x9212 0x9FD2 filas bajadas
+C 0x9215 c_lee_arg4: HL = la palabra de la pila 4 bytes por encima
+C 0x9219 0x9FD2 filas bajadas
+C 0x921F 0x9FD4 X (dejar_caer)
+C 0x9222 BC = HL
+C 0x9224 0x9FD6 giro (dejar_caer)
+C 0x9228 0x9FD8 pieza (dejar_caer)
+C 0x922B pieza * 4
+C 0x922D + giro: una de las 28 entradas
+C 0x922E palabras
+C 0x922F la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x9233 el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x9236 0x9FD8 pieza (dejar_caer)
+C 0x9239 (cartucho) cabe: 1 si la pieza (dibujo de 4 x 4 en DE) cabe en X = BC, Y = arg
+C 0x923C quita de la pila el argumento que se le paso
+C 0x923D HL = 0?
+C 0x9242 0x9FD2 filas bajadas
+C 0x9246 0x9FD2 filas bajadas
+C 0x924F sonido: Efecto de sonido HL (0-5) al motor
+C 0x9256 0x9FD6 giro (dejar_caer)
+C 0x925A 0x9FD8 pieza (dejar_caer)
+C 0x925D pieza * 4
+C 0x925F + giro: una de las 28 entradas
+C 0x9260 palabras
+C 0x9261 la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x9265 el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x9268 c_lee_arg6: HL = la palabra de la pila 6 bytes por encima
+C 0x926C 0x9FD4 X (dejar_caer)
+C 0x926F pinta_pieza: Pinta la pieza (dibujo BC) en la casilla X = HL, Y = DE del pozo con el color de
+C 0x9272 quita de la pila el argumento que se le paso
+C 0x9273 c_lee_arg4: HL = la palabra de la pila 4 bytes por encima
+C 0x9277 0x9FD2 filas bajadas
+C 0x927B c_pon_arg4: Guarda HL en la pila, 4 bytes por encima
+C 0x927E c_lee_arg4: HL = la palabra de la pila 4 bytes por encima
+C 0x9282 0x9FD4 X (dejar_caer)
+C 0x9285 BC = HL
+C 0x9287 0x9FD6 giro (dejar_caer)
+C 0x928B 0x9FD8 pieza (dejar_caer)
+C 0x928E pieza * 4
+C 0x9290 + giro: una de las 28 entradas
+C 0x9291 palabras
+C 0x9292 la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x9296 el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x9299 0x9FD8 pieza (dejar_caer)
+C 0x929C fija: Escribe la pieza (pieza + 1) en las casillas del pozo 9DB0 y repinta sus filas (
+C 0x929F quita de la pila el argumento que se le paso
+C 0x92A0 0x9FD2 filas bajadas
+C 0x92A4 0x9FDE pieza (bajar)
+C 0x92A8 0x9FDC giro (bajar)
+C 0x92AB HL = BC
+C 0x92AD 0x9FDA X (bajar)
+C 0x92B0 c_lee_arg4: HL = la palabra de la pila 4 bytes por encima
+C 0x92B5 0x9FDA X (bajar)
+C 0x92B8 BC = HL
+C 0x92BA 0x9FDC giro (bajar)
+C 0x92BE 0x9FDE pieza (bajar)
+C 0x92C1 pieza * 4
+C 0x92C3 + giro: una de las 28 entradas
+C 0x92C4 palabras
+C 0x92C5 la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x92C9 el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x92CC 0x9FDE pieza (bajar)
+C 0x92CF (cartucho) cabe: 1 si la pieza (dibujo de 4 x 4 en DE) cabe en X = BC, Y = arg
+C 0x92D2 quita de la pila el argumento que se le paso
+C 0x92D3 HL = 0?
+C 0x92DD 0x9FDC giro (bajar)
+C 0x92E1 0x9FDE pieza (bajar)
+C 0x92E4 pieza * 4
+C 0x92E6 + giro: una de las 28 entradas
+C 0x92E7 palabras
+C 0x92E8 la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x92EC el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x92EF c_lee_arg8: HL = la palabra de la pila 8 bytes por encima (un argumento)
+C 0x92F3 0x9FDA X (bajar)
+C 0x92F6 pinta_pieza: Pinta la pieza (dibujo BC) en la casilla X = HL, Y = DE del pozo con el color de
+C 0x92F9 quita de la pila el argumento que se le paso
+C 0x92FA c_lee_arg6: HL = la palabra de la pila 6 bytes por encima
+C 0x92FE c_pon_arg6: Guarda HL en la pila, 6 bytes por encima (un argumento de la funcion)
+C 0x9301 0x9FDE pieza (bajar)
+C 0x9306 0x9FDC giro (bajar)
+C 0x930A 0x9FDE pieza (bajar)
+C 0x930D pieza * 4
+C 0x930F + giro: una de las 28 entradas
+C 0x9310 palabras
+C 0x9311 la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x9315 el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x9318 c_lee_arg8: HL = la palabra de la pila 8 bytes por encima (un argumento)
+C 0x931C 0x9FDA X (bajar)
+C 0x931F pinta_pieza: Pinta la pieza (dibujo BC) en la casilla X = HL, Y = DE del pozo con el color de
+C 0x9322 quita de la pila el argumento que se le paso
+C 0x9326 c_lee_arg8: HL = la palabra de la pila 8 bytes por encima (un argumento)
+C 0x932D guion_anade: Anade el texto HL al guion de demostracion de la ronda DE (0 o 1
+C 0x9335 c_lee_arg6: HL = la palabra de la pila 6 bytes por encima
+C 0x9339 0x9FDA X (bajar)
+C 0x933C BC = HL
+C 0x933E 0x9FDC giro (bajar)
+C 0x9342 0x9FDE pieza (bajar)
+C 0x9345 pieza * 4
+C 0x9347 + giro: una de las 28 entradas
+C 0x9348 palabras
+C 0x9349 la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x934D el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x9350 0x9FDE pieza (bajar)
+C 0x9353 fija: Escribe la pieza (pieza + 1) en las casillas del pozo 9DB0 y repinta sus filas (
+C 0x9356 quita de la pila el argumento que se le paso
+C 0x935A c_lee_arg8: HL = la palabra de la pila 8 bytes por encima (un argumento)
+C 0x9361 guion_anade: Anade el texto HL al guion de demostracion de la ronda DE (0 o 1
+C 0x9365 HL = 0?
+C 0x9376 0x9FE6 pieza (girar)
+C 0x937A 0x9FE4 giro (girar)
+C 0x937D HL = BC
+C 0x937F 0x9FE2 X (girar)
+C 0x9382 0x9FE4 giro (girar)
+C 0x938A c_cmp: Compara HL con DE con signo
+C 0x9396 0x9FE4 giro (girar)
+C 0x939A 0x9FE0 giro nuevo (girar)
+C 0x939D c_lee_arg4: HL = la palabra de la pila 4 bytes por encima
+C 0x93A1 0x9FE2 X (girar)
+C 0x93A4 BC = HL
+C 0x93A6 0x9FE0 giro nuevo (girar)
+C 0x93AA 0x9FE6 pieza (girar)
+C 0x93AD pieza * 4
+C 0x93AF + giro: una de las 28 entradas
+C 0x93B0 palabras
+C 0x93B1 la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x93B5 el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x93B8 0x9FE6 pieza (girar)
+C 0x93BB (cartucho) cabe: 1 si la pieza (dibujo de 4 x 4 en DE) cabe en X = BC, Y = arg
+C 0x93BE quita de la pila el argumento que se le paso
+C 0x93BF HL = 0?
+C 0x93C7 sonido: Efecto de sonido HL (0-5) al motor
+C 0x93CE 0x9FE4 giro (girar)
+C 0x93D2 0x9FE6 pieza (girar)
+C 0x93D5 pieza * 4
+C 0x93D7 + giro: una de las 28 entradas
+C 0x93D8 palabras
+C 0x93D9 la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x93DD el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x93E0 c_lee_arg6: HL = la palabra de la pila 6 bytes por encima
+C 0x93E4 0x9FE2 X (girar)
+C 0x93E7 pinta_pieza: Pinta la pieza (dibujo BC) en la casilla X = HL, Y = DE del pozo con el color de
+C 0x93EA quita de la pila el argumento que se le paso
+C 0x93EB 0x9FE0 giro nuevo (girar)
+C 0x93EE 0x9FE4 giro (girar)
+C 0x93F1 0x9FE6 pieza (girar)
+C 0x93F6 0x9FE4 giro (girar)
+C 0x93FA 0x9FE6 pieza (girar)
+C 0x93FD pieza * 4
+C 0x93FF + giro: una de las 28 entradas
+C 0x9400 palabras
+C 0x9401 la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x9405 el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x9408 c_lee_arg6: HL = la palabra de la pila 6 bytes por encima
+C 0x940C 0x9FE2 X (girar)
+C 0x940F pinta_pieza: Pinta la pieza (dibujo BC) en la casilla X = HL, Y = DE del pozo con el color de
+C 0x9412 quita de la pila el argumento que se le paso
+C 0x9416 c_lee_arg6: HL = la palabra de la pila 6 bytes por encima
+C 0x941D guion_anade: Anade el texto HL al guion de demostracion de la ronda DE (0 o 1
+C 0x9420 0x9FE4 giro (girar)
+C 0x9428 (cartucho) 0x9FEE puntero al dibujo (cabe)
+C 0x942F (cartucho) 0x9FE8 cabe (1) o no (0)
+C 0x9435 (cartucho) 0x9FEA fila del dibujo (cabe)
+C 0x9438 (cartucho) 0x9FEA fila del dibujo (cabe)
+C 0x943E c_cmp: Compara HL con DE con signo
+C 0x9444 (cartucho) 0x9FE8 cabe (1) o no (0)
+C 0x9447 HL = 0?
+C 0x944F (cartucho) 0x9FEC columna del dibujo (cabe)
+C 0x9452 (cartucho) 0x9FEC columna del dibujo (cabe)
+C 0x9458 c_cmp: Compara HL con DE con signo
+C 0x945E (cartucho) 0x9FE8 cabe (1) o no (0)
+C 0x9461 HL = 0?
+C 0x946B (cartucho) 0x9FEE puntero al dibujo (cabe)
+C 0x9476 (cartucho) 0x9FEA fila del dibujo (cabe)
+C 0x947A HL negativo?
+C 0x947F c_lee_arg4: HL = la palabra de la pila 4 bytes por encima
+C 0x9483 (cartucho) 0x9FEA fila del dibujo (cabe)
+C 0x948B c_cmp: Compara HL con DE con signo
+C 0x9495 HL negativo?
+C 0x949A (cartucho) 0x9FEC columna del dibujo (cabe)
+C 0x94A2 c_cmp: Compara HL con DE con signo
+C 0x94AC (cartucho) 0x9FEA fila del dibujo (cabe)
+C 0x94B0 fila * 2
+C 0x94B3 * 4
+C 0x94B4 * 8
+C 0x94B5 fila * 10: 10 casillas por fila
+C 0x94B6 el pozo (9DB0)
+C 0x94B9 la fila
+C 0x94BB (cartucho) 0x9FEC columna del dibujo (cabe)
+C 0x94C8 (cartucho) 0x9FE8 cabe (1) o no (0)
+C 0x94CB (cartucho) 0x9FEC columna del dibujo (cabe)
+C 0x94CF (cartucho) 0x9FEC columna del dibujo (cabe)
+C 0x94D5 (cartucho) 0x9FEA fila del dibujo (cabe)
+C 0x94D9 (cartucho) 0x9FEA fila del dibujo (cabe)
+C 0x94DF (cartucho) 0x9FE8 cabe (1) o no (0)
+C 0x94E3 0x9FF6 pieza (fija)
+C 0x94E7 0x9FF4 puntero al dibujo (fija)
+C 0x94ED 0x9FF0 fila del dibujo (fija)
+C 0x94F0 0x9FF0 fila del dibujo (fija)
+C 0x94F6 c_cmp: Compara HL con DE con signo
+C 0x94FC c_lee_arg4: HL = la palabra de la pila 4 bytes por encima
+C 0x9500 0x9FF0 fila del dibujo (fija)
+C 0x9508 c_cmp: Compara HL con DE con signo
+C 0x9511 0x9FF2 columna del dibujo (fija)
+C 0x9514 0x9FF2 columna del dibujo (fija)
+C 0x951A c_cmp: Compara HL con DE con signo
+C 0x9520 0x9FF4 puntero al dibujo (fija)
+C 0x9525 0x9FF4 puntero al dibujo (fija)
+C 0x952C 0x9FF6 pieza (fija)
+C 0x9531 c_lee_arg4: HL = la palabra de la pila 4 bytes por encima
+C 0x9535 0x9FF0 fila del dibujo (fija)
+C 0x9539 fila * 2
+C 0x953C * 4
+C 0x953D * 8
+C 0x953E fila * 10: 10 casillas por fila
+C 0x953F el pozo (9DB0)
+C 0x9542 la fila
+C 0x9544 0x9FF2 columna del dibujo (fija)
+C 0x954A 0x9FF2 columna del dibujo (fija)
+C 0x954E 0x9FF2 columna del dibujo (fija)
+C 0x9554 0x9FF0 fila del dibujo (fija)
+C 0x9558 0x9FF0 fila del dibujo (fija)
+C 0x955E c_lee_arg4: HL = la palabra de la pila 4 bytes por encima
+C 0x9561 fila * 2
+C 0x9564 * 4
+C 0x9565 * 8
+C 0x9566 fila * 10: 10 casillas por fila
+C 0x9567 el pozo (9DB0)
+C 0x956A la fila
+C 0x956B BC = HL
+C 0x956D c_lee_arg4: HL = la palabra de la pila 4 bytes por encima
+C 0x9571 0x9FF0 fila del dibujo (fija)
+C 0x9577 c_lee_arg6: HL = la palabra de la pila 6 bytes por encima
+C 0x957A quita de la pila el argumento que se le paso
+C 0x957B repinta: Repinta las filas HL a DE del pozo (desde la direccion BC), recortadas a 0-0x15 
+C 0x957E 0x9FFC espera
+C 0x9584 0x9FF8 cuenta de la espera
+C 0x958A 0x9FFA argumento de espera
+C 0x958D 0x9FFA argumento de espera
+C 0x9591 0x9FF8 cuenta de la espera
+C 0x959A DE = HL
+C 0x959F BC = HL
+C 0x95A7 HL negativo?
+C 0x95AF c_long_cmp: Compara los dos enteros largos (32 bits, con signo) de la pila
+C 0x95BB 0x9FF8 cuenta de la espera
+C 0x95BE c_long_suma: Suma de enteros largos (32 bits)
+C 0x95CB 0x9FFE filas completas
+C 0x95D1 0xA000 fila
+C 0x95D4 0xA000 fila
+C 0x95DB c_cmp: Compara HL con DE con signo
+C 0x95E4 HL = BC
+C 0x95E9 c_cmp: Compara HL con DE con signo
+C 0x95EF 0xA000 fila
+C 0x95F2 fila * 2
+C 0x95F5 * 4
+C 0x95F6 * 8
+C 0x95F7 fila * 10: 10 casillas por fila
+C 0x95F8 el pozo (9DB0)
+C 0x95FB la fila
+C 0x960D 0xA000 fila
+C 0x9611 0x9FFE filas completas
+C 0x9615 0x9FFE filas completas
+C 0x9623 0xA000 fila
+C 0x9627 0xA000 fila
+C 0x962D 0x9FFE filas completas
+C 0x9630 HL = 0?
+C 0x963D 0x9FFE filas completas
+C 0x9640 parpadea_filas: Pinta del color BC las HL filas cuya lista va en DE (para el parpadeo de las lin
+C 0x9646 sonido: Efecto de sonido HL (0-5) al motor
+C 0x964C espera: Espera ocupada
+C 0x9657 0x9FFE filas completas
+C 0x965A parpadea_filas: Pinta del color BC las HL filas cuya lista va en DE (para el parpadeo de las lin
+C 0x9660 sonido: Efecto de sonido HL (0-5) al motor
+C 0x9666 espera: Espera ocupada
+C 0x9671 0x9FFE filas completas
+C 0x9674 parpadea_filas: Pinta del color BC las HL filas cuya lista va en DE (para el parpadeo de las lin
+C 0x967A sonido: Efecto de sonido HL (0-5) al motor
+C 0x9680 espera: Espera ocupada
+C 0x968B 0x9FFE filas completas
+C 0x968E parpadea_filas: Pinta del color BC las HL filas cuya lista va en DE (para el parpadeo de las lin
+C 0x9694 sonido: Efecto de sonido HL (0-5) al motor
+C 0x969A 0x9FFE filas completas
+C 0x969E HL = BC
+C 0x96A0 c_cmp: Compara HL con DE con signo
+C 0x96A7 HL = BC
+C 0x96B0 HL = la palabra de (HL)
+C 0x96B4 0xA000 fila
+C 0x96B7 0xA000 fila
+C 0x96BD c_cmp: Compara HL con DE con signo
+C 0x96C6 HL = BC
+C 0x96CB c_cmp: Compara HL con DE con signo
+C 0x96D1 0xA000 fila
+C 0x96D4 fila * 2
+C 0x96D7 * 4
+C 0x96D8 * 8
+C 0x96D9 fila * 10: 10 casillas por fila
+C 0x96DA el pozo una fila mas arriba
+C 0x96DD la fila
+C 0x96E0 0xA000 fila
+C 0x96E3 fila * 2
+C 0x96E6 * 4
+C 0x96E7 * 8
+C 0x96E8 fila * 10: 10 casillas por fila
+C 0x96E9 el pozo (9DB0)
+C 0x96EC la fila
+C 0x96F3 0xA000 fila
+C 0x96F7 0xA000 fila
+C 0x9705 0x9FFE filas completas
+C 0x970F DE = la palabra de (HL)
+C 0x9715 repinta: Repinta las filas HL a DE del pozo (desde la direccion BC), recortadas a 0-0x15 
+C 0x9718 0x9FFE filas completas
+C 0x9720 0xA008 filas que quedan (parpadea_filas)
+C 0x9724 0xA006 lista de filas
+C 0x9727 HL = BC
+C 0x9729 0xA004 color (parpadea_filas)
+C 0x972C 0xA008 filas que quedan (parpadea_filas)
+C 0x9733 c_cmp: Compara HL con DE con signo
+C 0x9737 0xA008 filas que quedan (parpadea_filas)
+C 0x973B 0xA008 filas que quedan (parpadea_filas)
+C 0x9740 0xA006 lista de filas
+C 0x9744 HL = la palabra de (HL)
+C 0x9748 0xA002 fila (parpadea_filas)
+C 0x974E HL = BC
+C 0x9753 c_cmp: Compara HL con DE con signo
+C 0x9759 0xA004 color (parpadea_filas)
+C 0x975D 0xA002 fila (parpadea_filas)
+C 0x9760 fila * 2
+C 0x9763 * 4
+C 0x9764 * 8
+C 0x9765 fila * 10: 10 casillas por fila
+C 0x9766 el pozo (9DB0)
+C 0x9769 la fila
+C 0x9770 0xA002 fila (parpadea_filas)
+C 0x9773 fila * 2
+C 0x9776 * 4
+C 0x9777 * 8
+C 0x9778 fila * 10: 10 casillas por fila
+C 0x9779 el pozo (9DB0)
+C 0x977C la fila
+C 0x977D BC = HL
+C 0x977F 0xA002 fila (parpadea_filas)
+C 0x9783 0xA002 fila (parpadea_filas)
+C 0x9786 repinta: Repinta las filas HL a DE del pozo (desde la direccion BC), recortadas a 0-0x15 
+C 0x978C 0xA00C color (llena_pozo)
+C 0x9792 0xA00A fila (llena_pozo)
+C 0x9795 0xA00A fila (llena_pozo)
+C 0x979C c_cmp: Compara HL con DE con signo
+C 0x97A3 HL = BC
+C 0x97A8 c_cmp: Compara HL con DE con signo
+C 0x97AE 0xA00C color (llena_pozo)
+C 0x97B2 0xA00A fila (llena_pozo)
+C 0x97B5 fila * 2
+C 0x97B8 * 4
+C 0x97B9 * 8
+C 0x97BA fila * 10: 10 casillas por fila
+C 0x97BB el pozo (9DB0)
+C 0x97BE la fila
+C 0x97C5 0xA00A fila (llena_pozo)
+C 0x97C8 fila * 2
+C 0x97CB * 4
+C 0x97CC * 8
+C 0x97CD fila * 10: 10 casillas por fila
+C 0x97CE el pozo (9DB0)
+C 0x97D1 la fila
+C 0x97D2 BC = HL
+C 0x97D4 0xA00A fila (llena_pozo)
+C 0x97D8 0xA00A fila (llena_pozo)
+C 0x97DB repinta: Repinta las filas HL a DE del pozo (desde la direccion BC), recortadas a 0-0x15 
+C 0x97DE 0xA00A fila (llena_pozo)
+C 0x97E2 0xA00A fila (llena_pozo)
+C 0x97E8 0xA010 X (pinta_pieza)
+C 0x97EC 0xA00E Y (pinta_pieza)
+C 0x97EF c_lee_arg4: HL = la palabra de la pila 4 bytes por encima
+C 0x97F3 0xA00E Y (pinta_pieza)
+C 0x97F8 0xA010 X (pinta_pieza)
+C 0x97FD pinta_dibujo: Pinta un dibujo de 4 x 4 (BC) de bloques HL en la casilla (DE, pila)
+C 0x9800 quita de la pila el argumento que se le paso
+C 0x9802 0xA012 primera fila (repinta)
+C 0x9807 HL negativo?
+C 0x9812 0xA012 primera fila (repinta)
+C 0x9817 0xA012 primera fila (repinta)
+C 0x981A HL = DE
+C 0x981E HL negativo?
+C 0x9829 HL = DE
+C 0x9831 c_cmp: Compara HL con DE con signo
+C 0x983D HL = DE
+C 0x9840 0xA012 primera fila (repinta)
+C 0x9843 pinta_filas: Pinta las filas del pozo de HL a DE desde BC
+C 0x9846 0xA01C ronda (guion_empieza)
+C 0x984A 0xA01A fase (guion_empieza)
+C 0x984D 0xA01C ronda (guion_empieza)
+C 0x9853 c_cmp: Compara HL con DE con signo
+C 0x985F 0xA01C ronda (guion_empieza)
+C 0x9862 BC = HL
+C 0x9865 HL = BC
+C 0x986A c_mul: Multiplicacion
+C 0x9872 0xA01C ronda (guion_empieza)
+C 0x987B HL = BC
+C 0x9880 c_mul: Multiplicacion
+C 0x9889 0xA01A fase (guion_empieza)
+C 0x9893 0xA014 largo del guion
+C 0x989E DE = la palabra de (HL)
+C 0x98AA 0xA016 fila (guion_empieza)
+C 0x98AE 0xA016 fila (guion_empieza)
+C 0x98B4 c_cmp: Compara HL con DE con signo
+C 0x98BD 0xA018 columna (guion_empieza)
+C 0x98C0 0xA018 columna (guion_empieza)
+C 0x98C6 c_cmp: Compara HL con DE con signo
+C 0x98CD HL = BC
+C 0x98D2 c_mul: Multiplicacion
+C 0x98DE BC = HL
+C 0x98E0 0xA016 fila (guion_empieza)
+C 0x98E3 fila * 2
+C 0x98E6 * 4
+C 0x98E7 * 8
+C 0x98E8 fila * 10: 10 casillas por fila
+C 0x98E9 el pozo desde la fila 1
+C 0x98EC la fila
+C 0x98EE 0xA018 columna (guion_empieza)
+C 0x98F6 0xA018 columna (guion_empieza)
+C 0x98FA 0xA018 columna (guion_empieza)
+C 0x98FD 0xA014 largo del guion
+C 0x9901 0xA014 largo del guion
+C 0x9908 0xA016 fila (guion_empieza)
+C 0x990C 0xA016 fila (guion_empieza)
+C 0x9917 c_mul: Multiplicacion
+C 0x991F 0xA014 largo del guion
+C 0x9928 0xA01C ronda (guion_empieza)
+C 0x992F guion_anade: Anade el texto HL al guion de demostracion de la ronda DE (0 o 1
+C 0x9934 0xA024 texto
+C 0x9938 0xA022 ronda del guion
+C 0x993B HL = BC
+C 0x993D 0xA020 largo del texto
+C 0x9940 0xA022 ronda del guion
+C 0x9949 0xA022 ronda del guion
+C 0x994F c_cmp: Compara HL con DE con signo
+C 0x9958 0xA01E guion (0 o 1)
+C 0x995E 0xA022 ronda del guion
+C 0x9961 0xA01E guion (0 o 1)
+C 0x996A 0xA01E guion (0 o 1)
+C 0x9979 0xA020 largo del texto
+C 0x997C HL = DE - HL
+C 0x9983 0xA01E guion (0 o 1)
+C 0x9989 c_mul: Multiplicacion
+C 0x9990 c_strlen: strlen(HL)
+C 0x9993 quita de la pila el argumento que se le paso
+C 0x9994 c_cmp: Compara HL con DE con signo
+C 0x999A 0xA024 texto
+C 0x999E 0xA01E guion (0 o 1)
+C 0x99A4 c_mul: Multiplicacion
+C 0x99B7 0xA032 filas de basura
+C 0x99BE 0xA032 filas de basura
+C 0x99C1 HL = DE - HL
+C 0x99C7 0xA026 primera fila de basura
+C 0x99D0 c_cmp_bc: Compara HL con BC con signo
+C 0x99DA rand: rand(HL) del juego
+C 0x99E0 0xA02E casillas que faltan
+C 0x99E6 0xA030 columna
+C 0x99EA 0xA030 columna
+C 0x99ED HL negativo?
+C 0x99F6 0xA02C color
+C 0x99F9 0xA026 primera fila de basura
+C 0x99FD HL = BC
+C 0x99FF c_cmp: Compara HL con DE con signo
+C 0x9A05 0xA02E casillas que faltan
+C 0x9A09 0xA030 columna
+C 0x9A0C c_cmp: Compara HL con DE con signo
+C 0x9A15 rand: rand(HL) del juego
+C 0x9A18 HL = 0?
+C 0x9A1D 0xA02E casillas que faltan
+C 0x9A24 c_cmp: Compara HL con DE con signo
+C 0x9A2D rand: rand(HL) del juego
+C 0x9A31 0xA02C color
+C 0x9A34 0xA02E casillas que faltan
+C 0x9A38 0xA02E casillas que faltan
+C 0x9A3C 0xA02C color
+C 0x9A40 HL = BC
+C 0x9A42 fila * 2
+C 0x9A45 * 4
+C 0x9A46 * 8
+C 0x9A47 fila * 10: 10 casillas por fila
+C 0x9A48 el pozo (9DB0)
+C 0x9A4B la fila
+C 0x9A4D 0xA030 columna
+C 0x9A52 0xA030 columna
+C 0x9A56 0xA030 columna
+C 0x9A67 0xA028 casilla (pozo_nuevo)
+C 0x9A6D 0xA02A fila (pozo_nuevo)
+C 0x9A70 0xA02A fila (pozo_nuevo)
+C 0x9A74 0xA026 primera fila de basura
+C 0x9A77 c_cmp: Compara HL con DE con signo
+C 0x9A7D 0xA028 casilla (pozo_nuevo)
+C 0x9A80 HL = 0?
+C 0x9A88 HL = BC
+C 0x9A8D c_cmp: Compara HL con DE con signo
+C 0x9A93 0xA02A fila (pozo_nuevo)
+C 0x9A96 fila * 2
+C 0x9A99 * 4
+C 0x9A9A * 8
+C 0x9A9B fila * 10: 10 casillas por fila
+C 0x9A9C la copia del pozo (9EA0)
+C 0x9A9F la fila
+C 0x9AA4 0xA028 casilla (pozo_nuevo)
+C 0x9AA7 HL = 0?
+C 0x9AB0 0xA02A fila (pozo_nuevo)
+C 0x9AB4 0xA02A fila (pozo_nuevo)
+C 0x9ABD BC = HL
+C 0x9ABF 0xA02A fila (pozo_nuevo)
+C 0x9AC3 0xA02A fila (pozo_nuevo)
+C 0x9AC9 c_cmp_bc: Compara HL con BC con signo
+C 0x9ACD 0xA02A fila (pozo_nuevo)
+C 0x9AD4 c_cmp: Compara HL con DE con signo
+C 0x9ADB 0xA030 columna
+C 0x9ADE 0xA030 columna
+C 0x9AE4 c_cmp: Compara HL con DE con signo
+C 0x9AEA 0xA02A fila (pozo_nuevo)
+C 0x9AED fila * 2
+C 0x9AF0 * 4
+C 0x9AF1 * 8
+C 0x9AF2 fila * 10: 10 casillas por fila
+C 0x9AF3 la copia del pozo (9EA0)
+C 0x9AF6 la fila
+C 0x9AF8 0xA030 columna
+C 0x9AFD HL = BC
+C 0x9AFF fila * 2
+C 0x9B02 * 4
+C 0x9B03 * 8
+C 0x9B04 fila * 10: 10 casillas por fila
+C 0x9B05 el pozo (9DB0)
+C 0x9B08 la fila
+C 0x9B0A 0xA030 columna
+C 0x9B0F 0xA030 columna
+C 0x9B13 0xA030 columna
+C 0x9B1A 0xA02A fila (pozo_nuevo)
+C 0x9B1E 0xA02A fila (pozo_nuevo)
+C 0x9B2A c_cmp_bc: Compara HL con BC con signo
+C 0x9B31 0xA034 columna (pozo_guarda)
+C 0x9B34 0xA034 columna (pozo_guarda)
+C 0x9B3A c_cmp: Compara HL con DE con signo
+C 0x9B40 HL = BC
+C 0x9B42 fila * 2
+C 0x9B45 * 4
+C 0x9B46 * 8
+C 0x9B47 fila * 10: 10 casillas por fila
+C 0x9B48 el pozo (9DB0)
+C 0x9B4B la fila
+C 0x9B4D 0xA034 columna (pozo_guarda)
+C 0x9B52 HL = BC
+C 0x9B54 fila * 2
+C 0x9B57 * 4
+C 0x9B58 * 8
+C 0x9B59 fila * 10: 10 casillas por fila
+C 0x9B5A la copia del pozo (9EA0)
+C 0x9B5D la fila
+C 0x9B5F 0xA034 columna (pozo_guarda)
+C 0x9B64 0xA034 columna (pozo_guarda)
+C 0x9B68 0xA034 columna (pozo_guarda)
+C 0x9B72 0xA03E puntero del guion
+C 0x9B78 pantalla_partida: Pone la pantalla de la partida (si no estaba
+C 0x9B85 pozo_nuevo: El pozo de la fase
+C 0x9B8D 0xA03E puntero del guion
+C 0x9B95 BC = HL
+C 0x9B9D 0xA03E puntero del guion
+C 0x9BA5 DE = HL
+C 0x9BA7 HL = BC
+C 0x9BB2 DE = la palabra de (HL)
+C 0x9BBE 0xA036 Y (demostracion)
+C 0x9BCB 0xA036 Y (demostracion)
+C 0x9BD1 c_cmp: Compara HL con DE con signo
+C 0x9BD7 0xA036 Y (demostracion)
+C 0x9BDB 0xA036 Y (demostracion)
+C 0x9BE1 0xA038 X (demostracion)
+C 0x9BE4 0xA038 X (demostracion)
+C 0x9BEA c_cmp: Compara HL con DE con signo
+C 0x9BF0 0xA03E puntero del guion
+C 0x9BF5 0xA03E puntero del guion
+C 0x9BFA 0xA036 Y (demostracion)
+C 0x9BFD fila * 2
+C 0x9C00 * 4
+C 0x9C01 * 8
+C 0x9C02 fila * 10: 10 casillas por fila
+C 0x9C03 el pozo (9DB0)
+C 0x9C06 la fila
+C 0x9C08 0xA038 X (demostracion)
+C 0x9C0D 0xA038 X (demostracion)
+C 0x9C11 0xA038 X (demostracion)
+C 0x9C1C 0xA03E puntero del guion
+C 0x9C4F 0xFFFF variable de pagina0_pon
+C 0x9C53 0xA036 Y (demostracion)
+C 0x9C57 0xA038 X (demostracion)
+C 0x9C5A BC = HL
+C 0x9C5C 0xA03A giro (demostracion)
+C 0x9C60 0xA03C pieza (demostracion)
+C 0x9C63 (cartucho) girar: Gira la pieza HL (giro DE + 1, de 3 a 0) si cabe en X BC, Y arg
+C 0x9C66 quita de la pila el argumento que se le paso
+C 0x9C68 0xA03A giro (demostracion)
+C 0x9C70 0xFFFF variable de pagina0_pon
+C 0x9C74 0xFFFF variable de pagina0_pon
+C 0x9C78 0xA036 Y (demostracion)
+C 0x9C7C 0xA038 X (demostracion)
+C 0x9C7F BC = HL
+C 0x9C81 0xA03A giro (demostracion)
+C 0x9C85 0xA03C pieza (demostracion)
+C 0x9C88 (cartucho) mover: Mueve la pieza HL (giro DE, X BC, Y arg) DX = arg2 columnas si cabe
+C 0x9C8B quita de la pila el argumento que se le paso
+C 0x9C8E 0xA038 X (demostracion)
+C 0x9C96 0xFFFF variable de pagina0_pon
+C 0x9C9E 0xA036 Y (demostracion)
+C 0x9CA2 0xA038 X (demostracion)
+C 0x9CA5 BC = HL
+C 0x9CA7 0xA03A giro (demostracion)
+C 0x9CAB 0xA03C pieza (demostracion)
+C 0x9CAE (cartucho) mover: Mueve la pieza HL (giro DE, X BC, Y arg) DX = arg2 columnas si cabe
+C 0x9CB1 quita de la pila el argumento que se le paso
+C 0x9CB4 0xA038 X (demostracion)
+C 0x9CBC 0xA036 Y (demostracion)
+C 0x9CC0 0xA038 X (demostracion)
+C 0x9CC3 BC = HL
+C 0x9CC5 0xA03A giro (demostracion)
+C 0x9CC9 0xA03C pieza (demostracion)
+C 0x9CCC dejar_caer: Busca cuantas filas puede bajar la pieza (9426 fila a fila), sonido 3, la borra,
+C 0x9CCF quita de la pila el argumento que se le paso
+C 0x9CD1 0xA036 Y (demostracion)
+C 0x9CD5 0xA036 Y (demostracion)
+C 0x9CDD 0xFFFF variable de pagina0_pon
+C 0x9CE1 0xA036 Y (demostracion)
+C 0x9CE5 0xA038 X (demostracion)
+C 0x9CE8 BC = HL
+C 0x9CEA 0xA03A giro (demostracion)
+C 0x9CEE 0xA03C pieza (demostracion)
+C 0x9CF1 (cartucho) bajar: Baja la pieza una fila si cabe ("+" al guion) y vuelve 0
+C 0x9CF4 quita de la pila el argumento que se le paso
+C 0x9CF6 0xA036 Y (demostracion)
+C 0x9CFA 0xA036 Y (demostracion)
+C 0x9D08 0xA036 Y (demostracion)
+C 0x9D0C 0xA038 X (demostracion)
+C 0x9D0F BC = HL
+C 0x9D11 0xA03A giro (demostracion)
+C 0x9D15 0xA03C pieza (demostracion)
+C 0x9D18 pieza * 4
+C 0x9D1A + giro: una de las 28 entradas
+C 0x9D1B palabras
+C 0x9D1C la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x9D20 el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x9D23 0xA03C pieza (demostracion)
+C 0x9D26 fija: Escribe la pieza (pieza + 1) en las casillas del pozo 9DB0 y repinta sus filas (
+C 0x9D29 quita de la pila el argumento que se le paso
+C 0x9D38 repinta: Repinta las filas HL a DE del pozo (desde la direccion BC), recortadas a 0-0x15 
+C 0x9D3B quita de la pila el argumento que se le paso
+C 0x9D45 0xA03C pieza (demostracion)
+C 0x9D48 0xA03E puntero del guion
+C 0x9D4D 0xA03E puntero del guion
+C 0x9D55 0xA03A giro (demostracion)
+C 0x9D5B 0xA038 X (demostracion)
+C 0x9D61 0xA036 Y (demostracion)
+C 0x9D64 0xA03C pieza (demostracion)
+C 0x9D69 0xA03A giro (demostracion)
+C 0x9D6D 0xA03C pieza (demostracion)
+C 0x9D70 pieza * 4
+C 0x9D72 + giro: una de las 28 entradas
+C 0x9D73 palabras
+C 0x9D74 la tabla de dibujos de las piezas (7 x 4 giros)
+C 0x9D78 el dibujo de 4 x 4 de esa pieza con ese giro
+C 0x9D7B 0xA036 Y (demostracion)
+C 0x9D7F 0xA038 X (demostracion)
+C 0x9D82 pinta_pieza: Pinta la pieza (dibujo BC) en la casilla X = HL, Y = DE del pozo con el color de
+C 0x9D85 quita de la pila el argumento que se le paso
+C 0x9D88 tecla_alguna: L = 1 si hay algo pulsado (cursores, espacio, mando...), 0 si no
+C 0x9D8F espera: Espera ocupada
+C 0x9D95 tecla_alguna: L = 1 si hay algo pulsado (cursores, espacio, mando...), 0 si no
+C 0x9D9E BC = 0?
+C 0x9DA3 HL = 0?
+C 0xA067 a_hexa: "0" y 4 cifras hexadecimales de HL
+C 0xA072 sin_ceros: Cambia los ceros de delante por espacios (4 como mucho)
+C 0xA079 a_la_izquierda: Quita los espacios de delante corriendo el texto
+C 0xA088 (cartucho) cifra: Cuantas veces cabe DE en HL
+C 0xA08E (cartucho) cifra: Cuantas veces cabe DE en HL
+C 0xA094 (cartucho) cifra: Cuantas veces cabe DE en HL
+C 0xA099 (cartucho) cifra: Cuantas veces cabe DE en HL
+C 0xA0AC (cartucho) cifra: Cuantas veces cabe DE en HL
+C 0xA0B2 (cartucho) cifra: Cuantas veces cabe DE en HL
+C 0xA0B8 (cartucho) cifra: Cuantas veces cabe DE en HL
+C 0xA0BC cifra_pon: La cifra B en texto (0-9, A-F)
+C 0xA0CE cifra_pon: La cifra B en texto (0-9, A-F)
+C 0xA476 entrada_orden: Una orden al motor en A (BC el dato)
+C 0xA479 0xA9C4 argumento de musica_estado
+C 0xA47D 0xA9C4 argumento de musica_estado
+C 0xA51E musica_para: Orden 1 al motor (BC = 0) con la interrupcion
+C 0xA524 0xA9CE argumento de fundido_salida
+C 0xA52A 0xA9CE argumento de fundido_salida
+C 0xA52E 0xA9CE argumento de fundido_salida
+C 0xA531 0xA9CE argumento de fundido_salida
+C 0xA538 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0xA53E (cartucho) paleta_baja: Baja un punto cada componente de los 16 colores de la paleta de trabajo (AF46)
+C 0xA541 pon_paleta: R#8 = 0x2A (VRAM de 64 KB, sprites apagados) y la paleta de partida (AF46)
+C 0xA548 espera_vueltas: Espera HL * 100 vueltas (sin mirar el teclado)
+C 0xA54E pantalla_off: R#1 bit 6 a 0
+C 0xA9D6 DE = HL
+C 0xA9E8 BC = HL
+C 0xA9FB HL = BC
+C 0xAA3D c_long_cmp4: Compara 4 bytes de DE y HL de arriba abajo (el mas alto primero)
+C 0xAA40 quita de la pila el argumento que se le paso
+C 0xAA7D c_abs: HL = |HL|
+C 0xAA81 c_abs: HL = |HL|
+C 0xAA85 c_udiv: Division sin signo
+C 0xAA89 c_neg: HL = -HL
+C 0xAA8E c_neg: HL = -HL
+C 0xAAE0 DE = la palabra de (HL)
+C 0xAAFF DE = la palabra de (HL)
+C 0xAB06 DE = la palabra de (HL)
+C 0xBAFE 0xBB19 argumento de c_rand
+C 0xBB01 0xBB1B argumento de c_rand
+C 0xBB0C 0xBB1B argumento de c_rand
+C 0xBB0F 0xBB19 argumento de c_rand
+L 0xACA0 disco_lee (cambiada en el disco) BDOS: DTA en AD43 (funcion 0x1A) y lectura absoluta del sector 0x29 (funcion 0x2F, 1 sector, unidad A) con el gancho de errores del disco (F323) cambiado a ACD2 mientras
+C 0xACA5 BDOS 0x1A: DTA = AD43
+C 0xACA8 el gancho de errores del disco de la BIOS (DISKVE)
+C 0xACAF 0xF323 argumento de disco_lee
+C 0xACB9 0xAF43 disquete original (0xFF)
+C 0xACBC sector 41
+C 0xACC2 BDOS 0x2F: leer sectores absolutos
+C 0xACC8 0xF323 argumento de disco_lee
+C 0xB90B DE = la palabra de (HL)
+C 0xB91E pinta_3planos: Monta un dibujo de 3 planos (colores 1, 2, 4) desde HL a 4 bits por punto
+C 0xB921 quita de la pila el argumento que se le paso
+C 0xB929 hmmc_lento: HMMC con la orden 0xF0 (A = 1
+C 0xB92C quita de la pila el argumento que se le paso
+C 0xB93D DE = la palabra de (HL)
+C 0xB947 fuente_letras: B letras de 8 bytes desde DE a la VRAM en HL, expandidas a 4 bits por punto
+C 0xB94A quita de la pila el argumento que se le paso
+C 0xB956 fuente_letras: B letras de 8 bytes desde DE a la VRAM en HL, expandidas a 4 bits por punto
+C 0x6394 0x612A cancion
+C 0x639A 0x6128 pantalla puesta
+C 0x63A9 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x63AC quita de la pila el argumento que se le paso
+C 0x63AF c_ne: HL = 1 si HL != DE, 0 si no
+C 0x63C6 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x63C9 quita de la pila el argumento que se le paso
+C 0x63D5 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x63DE 0x612A cancion
+C 0x63E4 si no, cancion 6
+C 0x63E7 0x612A cancion
+C 0x63FB c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x63FE quita de la pila el argumento que se le paso
+C 0x6400 0x6128 pantalla puesta
+C 0x6406 0x612A cancion
+C 0x6410 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x6416 tecla_alguna: L = 1 si hay algo pulsado (cursores, espacio, mando...), 0 si no
+C 0x641C c_eq: HL = 1 si HL == DE, 0 si no
+C 0x740F 0x612A cancion
+C 0x7427 fundido_entrada: Pone la musica de 612A, enciende la pantalla y lleva la paleta de trabajo hasta 
+C 0x7433 0x6128 pantalla puesta
+C 0x7469 direccion_nueva: La direccion pulsada (AB18 la de antes)
+C 0x746F c_eq: HL = 1 si HL == DE, 0 si no
+C 0x7478 direccion_nueva: La direccion pulsada (AB18 la de antes)
+C 0x7481 c_ne: HL = 1 si HL != DE, 0 si no
+C 0x748E c_eq: HL = 1 si HL == DE, 0 si no
+C 0x74A4 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x74BC c_eq: HL = 1 si HL == DE, 0 si no
+C 0x74D2 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x74EA 0xFFFF variable de pagina0_pon
+C 0x74ED c_eq: HL = 1 si HL == DE, 0 si no
+C 0x7540 direccion_nueva: La direccion pulsada (AB18 la de antes)
+C 0x7546 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x7555 direccion_nueva: La direccion pulsada (AB18 la de antes)
+C 0x755E c_ne: HL = 1 si HL != DE, 0 si no
+C 0x756B c_eq: HL = 1 si HL == DE, 0 si no
+C 0x7581 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x7599 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x75AF c_eq: HL = 1 si HL == DE, 0 si no
+C 0x75C7 0xFFFF variable de pagina0_pon
+C 0x75CA c_eq: HL = 1 si HL == DE, 0 si no
+C 0x761C c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x7625 (cartucho) 0x6110 puntero a las cifras de la puntuacion (940A)
+C 0x7638 la ventana de la musica
+C 0x7646 ventana_marco: Un recuadro
+C 0x766C c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0x7688 HL = la palabra de (HL)
+C 0x7690 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x76A8 HL = la palabra de (HL)
+C 0x76B0 texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x76BC espera a que se suelte todo
+C 0x76C2 c_ne: HL = 1 si HL != DE, 0 si no
+C 0x76CB suena TECHNOTRIS (cancion 2)
+C 0x76CE 0x612A cancion
+C 0x76DD arriba y abajo cambian de cancion; espacio (4) acaba
+C 0x76E6 c_ne: HL = 1 si HL != DE, 0 si no
+C 0x76EC tecla_arriba_abajo: L = 5 si el cursor arriba (fila 8 bit 5), 1 si el cursor abajo (bit 6), 0 si nin
+C 0x7704 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x771A c_eq: HL = 1 si HL == DE, 0 si no
+C 0x772A c_eq: HL = 1 si HL == DE, 0 si no
+C 0x7740 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x7750 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x7774 HL = la palabra de (HL)
+C 0x777C texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x77A3 HL = la palabra de (HL)
+C 0x77AB texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x77AE la cancion elegida suena
+C 0x77B8 c_ne: HL = 1 si HL != DE, 0 si no
+C 0x77C2 0x612A cancion
+C 0x77D7 0x612A cancion
+C 0x77E0 0x612A cancion
+C 0x77EE c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0x77F1 quita de la pila el argumento que se le paso
+L 0xA118 presentacion (cambiada en el disco) (cartucho) La presentacion: la primera vez, los derechos (D929, 19 lineas); luego la imagen del titulo con su musica y los creditos pasando; si al encender habia una tecla, antes la prueba de sonido. Vuelve 1 si se pulsa algo
+C 0xA12F c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0xA138 (cartucho) 0x6110 puntero a las cifras de la puntuacion (940A)
+C 0xA14E puntos_suma: Suma HL a la puntuacion
+C 0xA16E fundido_salida: Para la musica y oscurece la paleta en 8 pasos hasta negro
+C 0xA178 borra_pagina0: HMMV de toda la pagina 0 con el byte A (512 x 212 = 0x200 x 0xD4)
+C 0xA1AC HL = la palabra de (HL)
+C 0xA1CA 0x612A cancion
+C 0xA1D6 espera_vueltas: Espera HL * 100 vueltas (sin mirar el teclado)
+C 0xA1D9 la cancion 1 (TITLE)
+C 0xA1DC 0x612A cancion
+C 0xA1F6 0x612A cancion
+C 0xA1FC fundido_entrada: Pone la musica de 612A, enciende la pantalla y lleva la paleta de trabajo hasta 
+C 0xA225 0x6128 pantalla puesta
+C 0xA2A3 HL = la palabra de (HL)
+C 0xA2BD espera_vueltas: Espera HL * 100 vueltas (sin mirar el teclado)
+C 0xA2D5 espera_o_tecla: Espera HL * 100 vueltas
+C 0xA2FE c_ne: HL = 1 si HL != DE, 0 si no
+C 0xA345 HL = la palabra de (HL)
+C 0xA35F espera_vueltas: Espera HL * 100 vueltas (sin mirar el teclado)
+C 0xA377 espera_o_tecla: Espera HL * 100 vueltas
+C 0xA3FD HL = la palabra de (HL)
+C 0xA417 espera_vueltas: Espera HL * 100 vueltas (sin mirar el teclado)
+C 0xA439 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0xA445 c_ne: HL = 1 si HL != DE, 0 si no
+C 0xA45E c_eq: HL = 1 si HL == DE, 0 si no
+C 0xA467 0x612A cancion
+C 0xA499 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0xA4A8 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0xA4B7 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0xA4C8 c_mul32: Multiplicacion HL * DE con el resultado de 32 bits (DE la parte alta, HL la baja
+C 0xA4E6 hmmv: HMMV
+C 0xA51A hmmv: HMMV
+C 0xA57C 0x612A cancion
+C 0xA588 0x612A cancion
+C 0xA58F HL = la palabra de (HL)
+C 0xA5A9 pantalla_on: R#1 bit 6 (BL)
+C 0xA5C3 c_ugt: HL = 1 si HL > DE (sin signo), 0 si no
+C 0xA5CC (cartucho) paleta_sube: Sube un punto hacia la paleta HL cada componente de la de trabajo (AF46)
+C 0xA5CF pon_paleta: R#8 = 0x2A (VRAM de 64 KB, sprites apagados) y la paleta de partida (AF46)
+C 0xA5D6 espera_vueltas: Espera HL * 100 vueltas (sin mirar el teclado)
+L 0x6286 espera_tecla (cambiada en el disco) Espera a que se pulse algo (en el cartucho SIN LLAMAR; en el disco la nombra 6292, B7B3)
+C 0x6286 tecla_alguna: L = 1 si hay algo pulsado (cursores, espacio, mando...), 0 si no
+C 0x628C c_eq: HL = 1 si HL == DE, 0 si no
+C 0x629C c_switch: El switch de C
+L 0x70BA puntos_pinta3 (cambiada en el disco) Entrada de puntos_pinta con el tercer argumento en BC (prologo del compilador; SIN LLAMAR)
+C 0x6007 interrupcion_off: IE1 (R#0) e IE0 (R#1) apagados
+C 0x600A pantalla_on: R#1 bit 6 (BL)
+C 0x6012 cadena_pon: Pone la rutina HL en la ranura A (0-3) de la cadena de la interrupcion
+C 0x6024 lee_con_reintento: Lee el bloque DE (en L
+C 0x6030 lee_con_reintento: Lee el bloque DE (en L
+C 0x6033 canciones_ram: Lee los bloques 167, 168 y 169 (TECHNOTRIS, KARINKA y TROIKA) en 0x1000, 0x2000 
+C 0x6040 main: El programa en C
+C 0x6292 espera_tecla: (cambiada en el disco) Espera a que se pulse algo (en el cartucho SIN LLAMAR
+C 0x62B3 sonido_manda: Manda al motor la orden 0x80 + el efecto elegido por el switch (6CEF)
+C 0x62BC sonido_manda: Manda al motor la orden 0x80 + el efecto elegido por el switch (6CEF)
+C 0x62C5 sonido_manda: Manda al motor la orden 0x80 + el efecto elegido por el switch (6CEF)
+C 0x62CE sonido_manda: Manda al motor la orden 0x80 + el efecto elegido por el switch (6CEF)
+C 0x62D7 sonido_manda: Manda al motor la orden 0x80 + el efecto elegido por el switch (6CEF)
+C 0x62E0 sonido_manda: Manda al motor la orden 0x80 + el efecto elegido por el switch (6CEF)
+C 0x63B5 fundido_salida: Para la musica y oscurece la paleta en 8 pasos hasta negro
+C 0x63B8 pantalla_off: R#1 bit 6 a 0
+C 0x63CB imagen_cruda: Una pantalla entera desde el disco
+C 0x6429 musica_estado: Pregunta al motor (orden 8)
+C 0x6436 tecla_alguna: L = 1 si hay algo pulsado (cursores, espacio, mando...), 0 si no
+C 0x643C c_ne: HL = 1 si HL != DE, 0 si no
+C 0x6450 0x612A cancion
+C 0x645C 0x612A cancion
+C 0x6463 HL = la palabra de (HL)
+C 0x6467 musica_pon_disco: Pone la cancion 612A leyendola del disco (BA34
+C 0x6474 hmmm: HMMM (0xD0) copia un rectangulo de VRAM a VRAM (hacia la derecha y arriba)
+C 0x6477 espera_vdp: Espera a que acabe la orden del VDP en marcha (S#2 bit 0, CE) y deja R#15 en 0
+C 0x647A pon_screen8: R#0 = 0x0E (G7, SCREEN 8), pantalla encendida y la interrupcion (en el cartucho 
+C 0x647D pantalla_on: R#1 bit 6 (BL)
+C 0x7412 fundido_salida: Para la musica y oscurece la paleta en 8 pasos hasta negro
+C 0x7415 interrupcion_off: IE1 (R#0) e IE0 (R#1) apagados
+C 0x7418 disco_original: Comprueba el disquete
+C 0x741B interrupcion_on: El gancho (0x0038 y H.TIMI a B093) y el bit IE0 de R#1
+C 0x7421 imagen_cruda: Una pantalla entera desde el disco
+C 0x7456 marco_pon: Pinta el recuadro L (tabla B66C) en la casilla E de la eleccion
+C 0x7460 marco_borra: Borra el recuadro L de la casilla E (HMMV con el byte 0x22). El marco_borra del 
+C 0x7504 marco_guarda: Guarda lo que tapa el recuadro (HMMM al reves, a la copia escondida). El marco_g
+C 0x7518 marco_pon: Pinta el recuadro L (tabla B66C) en la casilla E de la eleccion
+C 0x7522 marco_borra: Borra el recuadro L de la casilla E (HMMV con el byte 0x22). El marco_borra del 
+C 0x7533 marco_pon: Pinta el recuadro L (tabla B66C) en la casilla E de la eleccion
+C 0x753D marco_borra: Borra el recuadro L de la casilla E (HMMV con el byte 0x22). El marco_borra del 
+C 0x75E1 marco_guarda: Guarda lo que tapa el recuadro (HMMM al reves, a la copia escondida). El marco_g
+C 0x75F5 marco_pon: Pinta el recuadro L (tabla B66C) en la casilla E de la eleccion
+C 0x75FF marco_borra: Borra el recuadro L de la casilla E (HMMV con el byte 0x22). El marco_borra del 
+C 0x76D1 musica_desde_ram: Pone la cancion 612A (2-4) copiandola de la RAM (A - 1) * 0x1000 a 0xC000 (las d
+C 0x77C5 musica_desde_ram: Pone la cancion 612A (2-4) copiandola de la RAM (A - 1) * 0x1000 a 0xC000 (las d
+C 0x77FD hmmm_01: HMMM (0xD0) copia un rectangulo de VRAM a VRAM
+C 0x7803 canciones_a_vram: 7 bloques desde HL a las lineas 0-111 de la VRAM
+C 0x780C 0x612A cancion
+C 0x781D recuadro_letras: Un recuadro alrededor de un trozo de pantalla dado en casillas de letras
+C 0x7835 lista_nombres: Pinta los 7 nombres de las canciones (la tabla de 7A01) uno por fila, en el colo
+C 0x7883 HL = la palabra de (HL)
+C 0x788B texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x7897 tecla_alguna: L = 1 si hay algo pulsado (cursores, espacio, mando...), 0 si no
+C 0x789D c_ne: HL = 1 si HL != DE, 0 si no
+C 0x78AF direccion_nueva_b: Como direccion_nueva (AB19) con la otra lista de teclas (AC6B)
+C 0x78B8 c_ne: HL = 1 si HL != DE, 0 si no
+C 0x78BE tecla_arriba_abajo: L = 5 si el cursor arriba (fila 8 bit 5), 1 si el cursor abajo (bit 6), 0 si nin
+C 0x78D6 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x78EC c_eq: HL = 1 si HL == DE, 0 si no
+C 0x78FC c_eq: HL = 1 si HL == DE, 0 si no
+C 0x7912 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x7922 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x7946 HL = la palabra de (HL)
+C 0x794E texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x7975 HL = la palabra de (HL)
+C 0x797D texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x7980 musica_para: El motor para (A = 1 con BC = 0)
+C 0x7987 0x612A cancion
+C 0x798A musica_desde_vram: Pone la cancion 612A sacandola de la VRAM (donde canciones_a_vram las dejo al em
+C 0x7990 musica_para: El motor para (A = 1 con BC = 0)
+C 0x799C hmmm: HMMM (0xD0) copia un rectangulo de VRAM a VRAM (hacia la derecha y arriba)
+C 0x79A2 0x612A cancion
+C 0x79A5 musica_pon_disco: Pone la cancion 612A leyendola del disco (BA34
+C 0x805F 0x84A4 variable de nombre_pide
+C 0x8066 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x806F 0x84A4 variable de nombre_pide
+C 0x8076 c_ne: HL = 1 si HL != DE, 0 si no
+C 0x8085 0x846F variable de nombre_letra, nombre_pide
+C 0x8089 0x84A4 variable de nombre_pide
+C 0x808E 0x84A0 variable de nombre_pide
+C 0x8095 letra_pinta: Pinta la letra de (pila) en la posicion DE con el color HL
+C 0x80A6 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x80B2 0x8494 variable de nombre_pide
+C 0x80B9 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x80C8 0x8496 variable de nombre_pide
+C 0x80CE 0x8494 variable de nombre_pide
+C 0x80D5 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x80DB 0x8496 variable de nombre_pide
+C 0x80DF 0x8496 variable de nombre_pide
+C 0x80E2 0x8496 variable de nombre_pide
+C 0x80E9 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x80EF 0x8494 variable de nombre_pide
+C 0x80F3 0x84A4 variable de nombre_pide
+C 0x80F6 nombre_letra: Pinta la letra elegida y mueve el cursor de la ventana del abecedario
+C 0x80F9 0x84A4 variable de nombre_pide
+C 0x80FF 0x8496 variable de nombre_pide
+C 0x8102 0x8494 variable de nombre_pide
+C 0x8109 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x8112 0x8494 variable de nombre_pide
+C 0x8118 0x8494 variable de nombre_pide
+C 0x811C 0x84A4 variable de nombre_pide
+C 0x811F nombre_letra: Pinta la letra elegida y mueve el cursor de la ventana del abecedario
+C 0x8122 0x84A4 variable de nombre_pide
+C 0x8128 0x84A4 variable de nombre_pide
+C 0x812F c_eq: HL = 1 si HL == DE, 0 si no
+C 0x8138 0x84A4 variable de nombre_pide
+C 0x813B 0x846F variable de nombre_letra, nombre_pide
+C 0x813F 0x84A4 variable de nombre_pide
+C 0x8144 0x849E variable de nombre_pide
+C 0x814B letra_pinta: Pinta la letra de (pila) en la posicion DE con el color HL
+C 0x814E 0x8294 puntero a la tabla de nombres
+C 0x8152 0x846B argumento de nombre_pide
+C 0x8158 HL = la palabra de (HL)
+C 0x815C 0x8490 variable de nombre_pide
+C 0x8162 0x846F variable de nombre_letra, nombre_pide
+C 0x8166 0x84A4 variable de nombre_pide
+C 0x8170 0x84A4 variable de nombre_pide
+C 0x8177 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x8180 0x84A4 variable de nombre_pide
+C 0x8183 0x849A argumento de nombre_pide
+C 0x8187 0x849A argumento de nombre_pide
+C 0x818D 0x8294 puntero a la tabla de nombres
+C 0x8191 0x846B argumento de nombre_pide
+C 0x8197 HL = la palabra de (HL)
+C 0x819B 0x8490 variable de nombre_pide
+C 0x901F marcador_ronda: Pinta la ronda (HL) y la fase (DE)
+C 0x9033 marcador_ronda: Pinta la ronda (HL) y la fase (DE)
+C 0x9047 marcador_ronda: Pinta la ronda (HL) y la fase (DE)
+C 0x905B marcador_ronda: Pinta la ronda (HL) y la fase (DE)
+C 0x906F marcador_ronda: Pinta la ronda (HL) y la fase (DE)
+C 0x94B1 DE = HL
+C 0x953A DE = HL
+C 0x9562 DE = HL
+C 0x95F3 DE = HL
+C 0x96D5 DE = HL
+C 0x96E4 DE = HL
+C 0x9761 DE = HL
+C 0x9774 DE = HL
+C 0x97B6 DE = HL
+C 0x97C9 DE = HL
+C 0x98E4 DE = HL
+C 0x9A43 DE = HL
+C 0x9A97 DE = HL
+C 0x9AEE DE = HL
+C 0x9B00 DE = HL
+C 0x9B43 DE = HL
+C 0x9B55 DE = HL
+C 0x9BFE DE = HL
+C 0xA115 musica_inicia: Pone la musica
+C 0xA157 interrupcion_off: IE1 (R#0) e IE0 (R#1) apagados
+C 0xA15A interrupcion_on: El gancho (0x0038 y H.TIMI a B093) y el bit IE0 de R#1
+C 0xA16B presentacion_titulo: El titulo
+C 0xA1C4 hmmm_01: HMMM (0xD0) copia un rectangulo de VRAM a VRAM
+C 0xA21F recuadro_letras: Un recuadro alrededor de un trozo de pantalla dado en casillas de letras
+C 0xA268 creditos_linea_entra: Pinta la linea A9B8 de la pagina A9B6 con el tono A9BA (aparece)
+C 0xA30A creditos_linea_sale: Pinta la linea A9B8 de la pagina A9B6 con el tono A9BA, ahora bajando (la pagina
+C 0xA383 creditos_pagina_sig: La pagina siguiente empieza tantas lineas mas alla como tenia esta (A9BC += line
+C 0xA3C2 creditos_linea_7: Lo mismo con la fila 0x11 + linea para la pagina 7 (que no tiene lineas)
+C 0xA593 musica_pon_disco: Pone la cancion 612A leyendola del disco (BA34
+C 0xA5A0 hmmm: HMMM (0xD0) copia un rectangulo de VRAM a VRAM (hacia la derecha y arriba)
+C 0xA5A3 pon_screen7: R#0 = 0x0A (G6, SCREEN 7), pantalla encendida y la interrupcion (en el cartucho 
+C 0xA5A6 espera_vdp: Espera a que acabe la orden del VDP en marcha (S#2 bit 0, CE) y deja R#15 en 0
+C 0xAF72 0xD200 variable de vram_a_c000
+C 0xAF75 0xD202 variable de espera_vdp, interrupcion, lmmc
+C 0xAF78 0xD200 variable de vram_a_c000
+C 0xAF7C 0xD202 variable de espera_vdp, interrupcion, lmmc
+C 0xAF8E 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xAF91 0xD208 variable de pon_color, pon_paleta
+C 0xAF94 0xD20A variable de borra_pagina0, hmmc, hmmm
+C 0xAF9B 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xAF9F 0xD208 variable de pon_color, pon_paleta
+C 0xAFA3 0xD20A variable de borra_pagina0, hmmc, hmmm
+C 0xAFA8 0xD226 variable de hmmm, hmmv
+C 0xAFAE cadena_quita: Vacia la ranura A (0-3) de la cadena de la interrupcion (4 nops)
+C 0xAFB3 cadena_quita: Vacia la ranura A (0-3) de la cadena de la interrupcion (4 nops)
+C 0xAFB8 cadena_quita: Vacia la ranura A (0-3) de la cadena de la interrupcion (4 nops)
+C 0xAFBD cadena_quita: Vacia la ranura A (0-3) de la cadena de la interrupcion (4 nops)
+C 0xAFD8 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB2AE 0xD222 variable de hmmc, hmmc_lento, hmmm
+C 0xB697 DE = la palabra de (HL)
+C 0xB6A8 hmmm_01: HMMM (0xD0) copia un rectangulo de VRAM a VRAM
+C 0xB6B3 DE = la palabra de (HL)
+C 0xB6BA DE = la palabra de (HL)
+C 0xB6C5 hmmm: HMMM (0xD0) copia un rectangulo de VRAM a VRAM (hacia la derecha y arriba)
+C 0xB6D0 DE = la palabra de (HL)
+C 0xB6D7 DE = la palabra de (HL)
+C 0xB6E2 hmmv: HMMV
+C 0xB726 quita de la pila el argumento que se le paso
+C 0xB736 quita de la pila el argumento que se le paso
+C 0xB746 hmmc_lento: HMMC con la orden 0xF0 (A = 1
+C 0xB757 hmmc_lento: HMMC con la orden 0xF0 (A = 1
+C 0xB789 interrupcion_on: El gancho (0x0038 y H.TIMI a B093) y el bit IE0 de R#1
+C 0xB7B0 bufer_a_destino: Llego
+C 0xB7C7 bloque_rle: Lee el bloque DE en 0xC000 y lo descomprime a la VRAM (B7E2)
+C 0xB7CA quita de la pila el argumento que se le paso
+C 0xB7DF quita de la pila el argumento que se le paso
+C 0xB7FD c_rand: rand(HL)
+C 0xB996 0xB99C reloj (+9 por cuadro)
+C 0xB9D3 interrupcion_on: El gancho (0x0038 y H.TIMI a B093) y el bit IE0 de R#1
+C 0xB9E1 interrupcion_off: IE1 (R#0) e IE0 (R#1) apagados
+C 0xB9F9 interrupcion_on: El gancho (0x0038 y H.TIMI a B093) y el bit IE0 de R#1
+C 0xBA6D interrupcion_off: IE1 (R#0) e IE0 (R#1) apagados
+C 0xBA85 interrupcion_on: El gancho (0x0038 y H.TIMI a B093) y el bit IE0 de R#1
+C 0xBAA3 lee_con_reintento: Lee el bloque DE (en L
+C 0xBAAF lee_con_reintento: Lee el bloque DE (en L
+C 0xBABB lee_con_reintento: Lee el bloque DE (en L
+C 0xBAC0 interrupcion_off: IE1 (R#0) e IE0 (R#1) apagados
+C 0xBAE5 cadena_pon: Pone la rutina HL en la ranura A (0-3) de la cadena de la interrupcion
+C 0xBAE8 interrupcion_on: El gancho (0x0038 y H.TIMI a B093) y el bit IE0 de R#1

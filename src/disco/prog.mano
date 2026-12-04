@@ -1,0 +1,417 @@
+# prog del disquete: los bloques 55-60 (sectores 440-487) que el cargador lee en 0x6000-0xBFFF y ejecuta (jp 6000).
+# Es el programa en C del cartucho en otras direcciones (tools/disco_rom.py: 227 de sus rutinas estan iguales o con
+# otras direcciones); aqui va lo que es propio del disco: leer bloques, las imagenes y la musica sacadas del disco, la
+# proteccion al entrar en la eleccion y las seis fotos del final de ronda. Lo demas son las notas del cartucho.
+#
+# ---- la lectura del disco ----
+B 0xB629 ===== El disco: leer y escribir bloques de 4 KB (8 sectores) por el BDOS =====
+L 0xB629 pon_dta BDOS 0x1A: el DTA (donde la BDOS deja o coge los sectores) = HL
+C 0xB629 DE = el destino
+C 0xB62A funcion 0x1A
+L 0xB630 escribe_bloque Escribe 4 KB de HL en el bloque DE (BDOS 0x30, escribir sectores absolutos) y vuelve con HL 0x1000 mas alla. NADIE LA LLAMA: ni call ni jp ni palabra con B630 en todo el programa. Es la gemela de lee_bloque (B64D) con 0x30 en vez de 0x2F
+C 0xB630 lo mismo que lee_bloque...
+C 0xB633 el DTA = HL
+C 0xB637 la unidad (0: A)
+C 0xB638 HL = bloque * 8: el primer sector
+C 0xB63E 8 sectores
+C 0xB641 ...con la funcion 0x30: ESCRIBIR
+C 0xB646 y HL 4 KB mas alla
+L 0xB64D lee_bloque Lee el bloque DE (los sectores 8*DE a 8*DE+7) en HL (BDOS 0x2F, unidad A) y vuelve con HL 0x1000 mas alla. La misma que arranque:C037 y cargador:09C3
+C 0xB64D DE y HL se guardan
+C 0xB64F el destino para el DTA
+C 0xB650 pon_dta
+C 0xB653 HL = el bloque
+C 0xB654 A = su byte alto: la unidad (0, la A)
+C 0xB655 HL = bloque * 8
+C 0xB65A DE = el primer sector
+C 0xB65B H = 8 sectores
+C 0xB65D L = la unidad
+C 0xB65E BDOS 0x2F: leer sectores absolutos
+C 0xB663 el destino...
+C 0xB664 ...mas 4 KB
+L 0xB66A vacia_b66a `ret` (SIN LLAMAR: ninguna referencia)
+L 0xB66B vacia_b66b `ret` (SIN LLAMAR)
+D 0xB66C 0xB690 marcos_eleccion Los recuadros de la pantalla de eleccion: dos punteros (B670 las 10 casillas de STAGE, B684 las 6 de ROUND) y las posiciones (X, Y) de cada casilla. Como el cartucho (8FBD), con otros sitios: el recuadro aqui es de 0x13 x 0x14 (alli 0x13 x 0x11)
+L 0xB690 marco_pon Pinta el recuadro L (tabla B66C) en la casilla E de la eleccion: HMMM de 0x13 x 0x14 desde la copia escondida. El marco_pon del cartucho (8FE1)
+C 0xB691 la tabla de las dos listas
+C 0xB694 L * 2: la lista L
+C 0xB69B E * 2: la casilla E
+C 0xB69E DE = su (X, Y)
+C 0xB6A4 0x13 x 0x14
+L 0xB6AC marco_guarda Guarda lo que tapa el recuadro (HMMM al reves, a la copia escondida). El marco_guarda del cartucho (8FFD)
+C 0xB6AD la tabla
+C 0xB6B0 la lista L
+C 0xB6B7 la casilla E
+C 0xB6C0 al reves: de la pantalla a la copia
+C 0xB6C1 0x13 x 0x14
+L 0xB6C9 marco_borra Borra el recuadro L de la casilla E (HMMV con el byte 0x22). El marco_borra del cartucho (901A)
+C 0xB6CA la tabla
+C 0xB6CD la lista L
+C 0xB6D4 la casilla E
+C 0xB6DA 0x13 x 0x14
+C 0xB6DE HMMV con la operacion 0x82
+C 0xB6E0 relleno 0x22: dos puntos del color 2
+B 0xB6E6 ===== Las imagenes que se leen del disco tal cual (sin comprimir) =====
+L 0xB6E6 imagen_cruda Una pantalla entera desde el disco: 13 bloques desde el bloque HL a las lineas 0-207 de la VRAM (16 lineas de 256 bytes cada uno) y uno mas con las 4 lineas que faltan (B729). Sirve para la eleccion (bloque 8, SCREEN 7) y para las seis fotos del final de ronda (bloque 0x50 + ronda * 14, SCREEN 8): en las dos un byte es un byte de la VRAM
+C 0xB6E6 DE = el primer bloque
+C 0xB6E8 la linea de la VRAM: 0
+C 0xB6EC un bloque: 16 lineas
+C 0xB6EF 16 lineas mas abajo
+C 0xB6F7 hasta la 0xD0 (208): 13 bloques
+C 0xB6FC y las 4 ultimas (208-211)
+L 0xB700 canciones_a_vram 7 bloques desde HL a las lineas 0-111 de la VRAM: al entrar en la prueba de sonido (prog:7800, HL = 0xA6) las siete canciones (bloques 166-172) se guardan en la VRAM, y de alli las saca musica_desde_vram (BA6C)
+C 0xB700 DE = el primer bloque
+C 0xB702 linea 0
+C 0xB706 un bloque: 16 lineas
+C 0xB709 16 lineas mas abajo
+C 0xB711 hasta la 0x70 (112): 7 bloques
+D 0xB717 0xB719 linea_vram La linea de la VRAM donde va el bloque que se esta leyendo (de 16 en 16)
+L 0xB719 bloque_a_vram Lee el bloque DE en 0xC000 (B75F) y lo manda a 16 lineas de la VRAM (B739); DE + 1
+C 0xB719 a 0xC000
+C 0xB720 leer, con reintento
+C 0xB723 a la VRAM: 16 lineas
+C 0xB727 el bloque siguiente
+L 0xB729 bloque_a_vram4 Igual, pero manda solo 4 lineas (B74A): las ultimas de una pantalla de 212
+C 0xB729 a 0xC000
+C 0xB730 leer, con reintento
+C 0xB733 a la VRAM: 4 lineas
+L 0xB739 c000_a_vram16 HMMC de 256 bytes x 16 lineas desde 0xC000 a la linea de B717
+C 0xB739 la linea
+C 0xB73D X = 0
+C 0xB73F 256 de ancho (0 = 256), 16 de alto
+C 0xB743 desde 0xC000
+L 0xB74A c000_a_vram4 HMMC de 256 bytes x 4 lineas desde 0xC000
+C 0xB74A la linea
+C 0xB750 256 x 4
+C 0xB754 desde 0xC000
+D 0xB75B 0xB75F lectura_args El bloque (B75B) y el destino (B75D) de la lectura con reintento
+L 0xB75F lee_con_reintento Lee el bloque DE (en L: E = el bloque) en 0xC000 y lo copia a BC, comprobando que la lectura llego: antes de leer pone dos marcas en los 4 ultimos bytes del bufer (CFFC = 0x675F, CFFE = 0xF136); si despues de leer siguen alli, la lectura no ha traido nada (sin disco, o un error): espera una tecla (espera_tecla) y lo vuelve a intentar
+C 0xB75F DE = el bloque (L)
+C 0xB760 HL = el destino (BC)
+C 0xB762 se guardan
+C 0xB769 sin la interrupcion mientras se lee
+C 0xB76C las marcas en el final del bufer
+C 0xB76F el bloque
+C 0xB773 a 0xC000
+C 0xB776 lee_bloque
+C 0xB779 llego?
+L 0xB77C bufer_a_destino Llego: los 4 KB de 0xC000 a su destino (B75D) y la interrupcion otra vez
+C 0xB77D de 0xC000...
+C 0xB780 ...al destino
+C 0xB784 4 KB
+L 0xB78E marcas_pon Las dos marcas del final del bufer: CFFC = 0x675F, CFFE = 0xF136
+C 0xB78E la primera
+C 0xB794 la segunda
+L 0xB79B marcas_mira Si las dos marcas siguen en el bufer, la lectura no ha traido nada: espera una tecla y vuelve a leer (B76C); si han cambiado, a copiar (B77C)
+C 0xB79B la primera marca...
+C 0xB7A2 ...sigue?
+C 0xB7A4 no: la lectura llego
+C 0xB7A7 la segunda...
+C 0xB7AE ...sigue?
+C 0xB7B3 las dos siguen: nada leido; espera una tecla (para meter el disco)...
+C 0xB7B6 ...y otra vez
+B 0xB7B9 ===== Las imagenes comprimidas del disco (presentacion y partida) =====
+L 0xB7B9 imagen_rle_disco Una imagen comprimida en parejas (cuantas veces, que byte), en C bloques desde el bloque HL, a la VRAM desde la direccion 0: la presentacion (bloques 22-27, A1E2) y la partida (bloques 36-42, 65C7). Distinto del cartucho, que las lleva en RLE de un byte por nibbles (90C6) y en parejas de colores (911C)
+C 0xB7BB VRAM 0x00000...
+C 0xB7C0 ...para escribir (la rutina pone la direccion; el bit de lectura no se usa aqui)
+C 0xB7C3 DE = el bloque
+C 0xB7C4 B = cuantos bloques
+C 0xB7C6 uno
+L 0xB7CE bloque_rle Lee el bloque DE en 0xC000 y lo descomprime a la VRAM (B7E2); un 0 en 0xD000 para que el ultimo par del bufer acabe
+C 0xB7CE a 0xC000
+C 0xB7D5 leer, con reintento
+C 0xB7D8 un 0 detras del bufer: la marca de fin
+C 0xB7DC descomprime
+C 0xB7E0 el bloque siguiente
+L 0xB7E2 rle_parejas Descomprime las parejas (cuantas, byte) de 0xC000 al puerto de datos del VDP hasta una cuenta 0
+C 0xB7E2 desde 0xC000
+C 0xB7E5 el puerto de datos del VDP...
+C 0xB7EA ...en el `out` de B7F7
+C 0xB7ED la vuelta del bucle
+C 0xB7F0 la cuenta
+C 0xB7F1 0: se acabo
+C 0xB7F3 B = cuantas veces
+C 0xB7F5 el byte
+C 0xB7F7 a la VRAM...
+C 0xB7F9 ...B veces
+C 0xB7FB al siguiente par (jp (hl) a B7F0)
+D 0xB7FC 0xB7FD hueco_b7fc Un cero entre funciones
+L 0xB7FD rand_suelto `call c_rand / ret` sin nadie que lo llame (el `rand` del cartucho, 9194, si se usa)
+L 0xB801 vacia_b801 `ret` (SIN LLAMAR)
+L 0xB8F8 resto_b8f8 `ex de,hl` delante de pinta_bloque: la entrada con DE en vez de HL; nadie salta aqui
+D 0xB984 0xB985 cuenta_cuadros Un contador que la rutina de cada cuadro (B985) sube en uno
+L 0xB985 cuadro Cada cuadro: sube el contador B984 y el reloj B99C en 10 (sin pasar de 0x7FFF)
+C 0xB987 el contador de cuadros
+C 0xB98B el reloj...
+C 0xB98E ...+ 10
+C 0xB993 sin el bit 15
+L 0xB99E cuelgue_b99e `jr $`: un bucle sin salida (SIN LLAMAR)
+L 0xB9A0 vacia_b9a0 `ret` (SIN LLAMAR)
+L 0xB9A1 vacia_b9a1 `ret` (SIN LLAMAR)
+L 0xB9A2 vacia_b9a2 `ret` (SIN LLAMAR)
+L 0xB9A3 vacia_b9a3 `ret` (SIN LLAMAR)
+D 0xB9A4 0xB9AA musica_vars B9A8: el numero de la cancion que esta puesta (BA34); el resto, ceros
+B 0xB9AA ===== La musica del disco: el motor en 0x4000 y la cancion en 0xC000 =====
+L 0xB9AA musica_inicia Pone la musica: WRTPSG, RDPSG y GICINI en la RAM de la pagina 0 apuntando al programa (BA26, BA2E, BA1B), inicia el motor (0x4000 con A = 0), lo cuelga de la interrupcion (4003 en la ranura 0 de la cadena) y le da la cancion de 0xC000 (A = 7)
+C 0xB9AB `jp` en WRTPSG (0x0093)...
+C 0xB9B0 ...a wrtpsg_ram
+C 0xB9B6 `jp` en RDPSG (0x0096)
+C 0xB9BF `jp` en GICINI (0x0090)
+C 0xB9C8 el motor: A = 0, iniciar
+C 0xB9CD 4003: lo que el motor hace en cada cuadro
+C 0xB9D0 en la ranura 0 de la cadena
+C 0xB9D7 la cancion esta en 0xC000
+C 0xB9DA el motor: A = 7, la cancion de BC
+L 0xB9E0 musica_pon_disco Pone la cancion 612A leyendola del disco (BA34: bloque 0xA5 + cancion en 0xC000); 0 = silencio (BA0E)
+C 0xB9E4 la cancion
+C 0xB9E8 0: silencio
+C 0xB9EB leerla del disco
+C 0xB9EE el motor: iniciar
+C 0xB9F3 su rutina de cada cuadro...
+C 0xB9F6 ...en la cadena
+C 0xB9FD la cancion de 0xC000
+C 0xBA00 A = 7: ponerla
+C 0xBA05 A = 0x10 con BC = 0
+L 0xBA0E silencio Cancion 0: se apunta y el motor la para (A = 1)
+C 0xBA0E la cancion puesta: 0
+L 0xBA11 musica_para El motor para (A = 1 con BC = 0)
+C 0xBA12 A = 1: parar
+L 0xBA1B gicini_disco El GICINI de la RAM de la pagina 0: llama al de la BIOS (0x0090) en su ranura con RST 30h (CALLF): ranura y direccion van detras del rst, y la ranura se copia de EXPTBL (FCC1) antes
+C 0xBA1B la ranura de la BIOS...
+C 0xBA1E ...en el byte de detras del rst
+C 0xBA21 CALLF: ranura (BA22) y direccion (BA23: 0x0090)
+L 0xBA34 cancion_lee Lee la cancion A del disco: el bloque 0xA5 + A en 0xC000 (con reintento, B75F). A = 1 es el bloque 166 (TITLE)... A = 7 el 172 (HIGH SCORE)
+C 0xBA34 la cancion puesta
+C 0xBA37 el bloque: 0xA5 + A
+C 0xBA39 a 0xC000
+C 0xBA42 leer, con reintento
+C 0xBA46 y sin la interrupcion
+L 0xBA6C musica_desde_vram Pone la cancion 612A sacandola de la VRAM (donde canciones_a_vram las dejo al empezar): 16 lineas de la VRAM (vram_a_c000) a 0xC000 y al motor. La usa la prueba de sonido (medido: en la cobertura solo corre alli)
+C 0xBA70 la cancion
+C 0xBA74 0: silencio
+C 0xBA77 de la VRAM a 0xC000
+C 0xBA7A el motor: iniciar
+C 0xBA7F su rutina de cada cuadro...
+C 0xBA82 ...en la cadena
+C 0xBA89 la cancion de 0xC000
+C 0xBA8C A = 7: ponerla
+L 0xBA9A canciones_ram Lee los bloques 167, 168 y 169 (TECHNOTRIS, KARINKA y TROIKA) en 0x1000, 0x2000 y 0x3000: las tres canciones de la partida, siempre en la RAM (las de musica_desde_ram)
+C 0xBA9D bloque 167 (0xA7)...
+C 0xBAA0 ...a 0x1000
+C 0xBAA9 bloque 168 (0xA8)...
+C 0xBAAC ...a 0x2000
+C 0xBAB5 bloque 169 (0xA9)...
+C 0xBAB8 ...a 0x3000
+L 0xBABF musica_desde_ram Pone la cancion 612A (2-4) copiandola de la RAM (A - 1) * 0x1000 a 0xC000 (las de canciones_ram): la usa la partida (medido en la cobertura), sin leer el disco; 0 y 1 son silencio
+C 0xBAC3 la cancion
+C 0xBAC7 0: silencio
+C 0xBACB 1: tambien
+C 0xBACE (A - 1) * 16: el byte alto de la direccion
+C 0xBAD2 a 0xC000...
+C 0xBAD5 ...desde (A - 1) * 0x1000
+C 0xBAD8 4 KB
+C 0xBADD el motor: iniciar
+C 0xBAE2 su rutina de cada cuadro
+C 0xBAEC la cancion de 0xC000
+C 0xBAEF A = 7: ponerla
+D 0xBBA4 0xC000 libre_prog El final del bloque 60 sin usar: ceros hasta BBFB y bytes 0x02 hasta 0xBFFF (lo que habia en la memoria al grabarlo)
+# ---- la prueba de sonido del disco (7800-7871) ----
+C 0x7800 las 7 canciones (bloques 0xA6-0xAC) a la VRAM
+C 0x7806 la musica parada
+C 0x7809 la cancion 1 (TITLE) para empezar
+C 0x780F la ventana de la lista: 11 de alto...
+C 0x7813 ...10 de ancho...
+C 0x7817 ...en la columna 10, fila 7
+C 0x7820 suena la cancion 1, sacada de la VRAM
+C 0x7823 la fila del primer nombre: 10 (se le suma el contador: un nombre por fila)
+C 0x7829 la columna: 11
+C 0x782F el nombre 0
+L 0x7838 lista_sig El nombre siguiente de la lista de la prueba de sonido
+C 0x7838 el contador de nombres + 1
+L 0x783F lista_nombres Pinta los 7 nombres de las canciones (la tabla de 7A01) uno por fila, en el color 7
+C 0x783F el contador
+C 0x7843 7 nombres
+C 0x7846 contador >= 7?
+C 0x7849 si: se acabo la lista
+C 0x784C la columna
+C 0x7850 la fila de arriba...
+C 0x7854 ...+ el contador
+C 0x7859 la tabla de nombres
+C 0x785D contador * 2: su palabra
+C 0x7863 el puntero al nombre
+C 0x7867 el color 7
+C 0x786B a la pantalla
+C 0x786E al siguiente
+# ---- el sonido del disco: un switch (629C) con el efecto ----
+C 0x62AD efecto 0: el 4
+C 0x62B6 efecto 1: el 6
+C 0x62BF efecto 2: el 1
+C 0x62C8 efecto 3: el 0
+C 0x62D1 efecto 4: el 3
+C 0x62DA efecto 5: el 5
+L 0x62E3 sonido_manda Manda al motor la orden 0x80 + el efecto elegido por el switch (6CEF): `call 4000` con A = la orden y BC = 0
+C 0x62E3 0x80...
+C 0x62E6 ...+ el efecto
+C 0x62EB se guarda
+C 0x62EE A = la orden
+C 0x62EF BC = 0
+C 0x62F2 al motor de musica (0x4000)
+# ---- datos del programa del disco ----
+D 0x629F 0x62AD sonido_casos La tabla del switch de sonido (629C): los seis casos (62AD, 62B6, 62BF, 62C8, 62D1, 62DA) y el 0000 del final
+D 0x68E4 0x6904 paleta_partida La paleta de la partida, 16 colores de 2 bytes (0RRR0BBB, 00000GGG): igual que la del cartucho (9B9F). La usan 65CD y 7E2B
+D 0x6DC0 0x6DC4 hueco_6dc0 Cuatro ceros que nadie nombra
+D 0x79A9 0x7A46 musica_nombres Los nombres de las canciones: 79A9 la lista de la eleccion (punteros a SILENCE, TECHNOTRIS, KARINKA, TROIKA) y 7A01 la de la prueba de sonido (TITLE, TECHNOTRIS, KARINKA, TROIKA, RE.A, RE.B, HIGH SCORE), con sus cadenas; como el cartucho en AC91
+D 0xA110 0xA114 vars_a110 A110: una variable de A42F; A112: la tecla pulsada al arrancar (prog:603C la copia de 0x0000, la que dejo el cargador): distinta de 0 = la prueba de sonido
+D 0xA611 0xA631 paleta_eleccion Una paleta de 16 colores: la de la pantalla de eleccion (7424, tras cargar su imagen) y la de 96D9
+D 0xA631 0xA651 paleta_presentacion La paleta de la presentacion (A1CD, A1F9, A20B)
+D 0xA651 0xA835 derechos La pantalla de los derechos: A651 la marca de "la primera vez" (1), A653 el puntero a la lista (A655) de las 18 lineas y desde A679 sus cadenas: (C)1987 Academysoft-Elorg, las licencias (Andromeda, Mirrorsoft, Sphere, BPS), Alexey Pazhitnov y Vadim Gerasimov
+D 0xA835 0xA9D6 creditos Los creditos de la presentacion: A835 el puntero a los 4 colores con que aparecen y se apagan (A837: 0, 0x0E, 0x0A, 0x07: negro, marron, naranja y amarillo con la paleta A631), A83B el puntero a las lineas de cada pagina (A83D: 1, 1, 2, 1, 1, 2, 3 y un 0), A846 el puntero a la lista de las 11 cadenas (A848) y las cadenas ("PRODUCER....YASUAKI.NAGOSHI"...). Los mismos textos que el cartucho (DB0B), que los pasa de 7 en 7 lineas por una ventana; aqui van por paginas
+# ---- la presentacion del disco (A18B-A480): derechos, titulo y creditos por paginas ----
+C 0xA18B la linea de los derechos
+C 0xA18F 18 lineas
+C 0xA192 hecho?
+C 0xA198 el color 0
+C 0xA19C la fila: la linea + 2
+C 0xA1A2 la lista de las cadenas (A653)
+C 0xA1A6 la linea * 2: su puntero
+C 0xA1B0 la columna 7
+C 0xA1B4 a la pantalla, con letras de 7 puntos
+C 0xA1BA las lineas a la pagina escondida (HMMM de 0 a 0, 212 lineas)
+C 0xA1C7 sin musica
+C 0xA1CD con la paleta de la presentacion (A631)...
+C 0xA1D0 ...se enciende
+C 0xA1D3 un rato: 200 vueltas
+L 0xA1D9 presentacion_titulo El titulo: la imagen (bloques 22-27) con la cancion 1 (TITLE); si al arrancar habia una tecla (A112), antes la prueba de sonido (77F4); luego los creditos
+C 0xA1DF 6 bloques...
+C 0xA1E2 ...desde el 22 (0x16)
+C 0xA1E5 la imagen del titulo a la VRAM
+C 0xA1E8 a negro
+C 0xA1EB la tecla del arranque?
+C 0xA1F3 si: sin musica...
+C 0xA1F9 ...la paleta...
+C 0xA1FF ...y la prueba de sonido
+C 0xA202 ya no: la marca a 0
+C 0xA20B se enciende con la paleta de la presentacion (A631)
+C 0xA211 el recuadro de los creditos: columna 1...
+C 0xA215 ...fila 0x11...
+C 0xA219 ...ancho 0x1E...
+C 0xA21C ...alto 3 (A481 lo pasa a puntos: * 8 y * 10)
+C 0xA222 la pantalla que hay puesta: la del bloque 22 (el titulo)
+C 0xA228 la pagina 0
+C 0xA231 la pagina siguiente
+C 0xA238 la pagina
+C 0xA23C 7 paginas (0-6)
+C 0xA23F hechas?
+C 0xA245 el tono 0
+C 0xA24E el tono siguiente
+C 0xA255 el tono
+C 0xA259 4 tonos (0-3): la pagina aparece
+C 0xA25C hechos?
+C 0xA262 la linea 0
+C 0xA26B la linea siguiente
+L 0xA272 creditos_linea_entra Pinta la linea A9B8 de la pagina A9B6 con el tono A9BA (aparece): texto7 en la columna 1, fila 0x12 + linea
+C 0xA272 la linea...
+C 0xA276 ...contra las lineas de la pagina (A83D + pagina)
+C 0xA282 todas?
+C 0xA288 la columna 1
+C 0xA28C la fila: 0x12 + la linea
+C 0xA294 la lista de las cadenas (A848)
+C 0xA298 la primera linea de la pagina (A9BC)...
+C 0xA29C ...+ la linea
+C 0xA2A0 * 2: su puntero
+C 0xA2A8 los tonos (A837)...
+C 0xA2AC ...+ el tono: el color
+C 0xA2B4 a la pantalla
+C 0xA2BA el tono entero pintado: una vuelta de espera
+C 0xA2C0 se apunta si se pulso algo
+C 0xA2C6 pulsado?
+C 0xA2CC si: se acabo la presentacion
+C 0xA2CF no: el tono siguiente
+C 0xA2D2 la pagina entera: 300 vueltas o una tecla
+C 0xA2D8 se apunta
+C 0xA2DE pulsado?
+C 0xA2E4 si: se acabo
+C 0xA2E7 los tonos al reves (3 a 0): la pagina se apaga
+C 0xA2F0 el tono anterior
+C 0xA2F7 el tono
+C 0xA2FB pasado de 0 (0xFFFF)?
+C 0xA301 si: la pagina se fue
+C 0xA304 la linea 0
+C 0xA30D la linea siguiente
+L 0xA314 creditos_linea_sale Pinta la linea A9B8 de la pagina A9B6 con el tono A9BA, ahora bajando (la pagina se apaga)
+C 0xA314 la linea...
+C 0xA318 ...contra las lineas de la pagina
+C 0xA324 todas?
+C 0xA32A la columna 1
+C 0xA32E la fila: 0x12 + la linea
+C 0xA336 la lista de las cadenas
+C 0xA33A la primera linea de la pagina + la linea
+C 0xA342 * 2: su puntero
+C 0xA34A los tonos + el tono: el color
+C 0xA356 a la pantalla
+C 0xA35C una vuelta de espera
+C 0xA362 se apunta si se pulso algo
+C 0xA368 pulsado?
+C 0xA36E si: se acabo
+C 0xA371 no: el tono anterior
+C 0xA374 la pagina apagada: 170 vueltas o una tecla
+C 0xA37A se apunta
+C 0xA380 pulsado?
+C 0xA386 si: se acabo
+L 0xA389 creditos_pagina_sig La pagina siguiente empieza tantas lineas mas alla como tenia esta (A9BC += lineas de la pagina)
+C 0xA389 las lineas de la pagina...
+C 0xA394 ...+ la primera de esta...
+C 0xA399 ...= la primera de la siguiente
+C 0xA39C a la pagina siguiente
+C 0xA39F acabadas las 7: otra vuelta de tonos con la pagina 7, que tiene 0 lineas (no pinta nada: solo espera 4 vueltas)
+C 0xA3A8 el tono siguiente
+C 0xA3AF el tono
+C 0xA3B3 4 tonos
+C 0xA3B6 hechos?
+C 0xA3BC la linea 0
+C 0xA3C5 la linea siguiente
+L 0xA3CC creditos_linea_7 Lo mismo con la fila 0x11 + linea para la pagina 7 (que no tiene lineas)
+C 0xA3CC la linea...
+C 0xA3D0 ...contra las lineas de la pagina
+C 0xA3DC todas?
+C 0xA3E2 la columna 1
+C 0xA3E6 la fila: 0x11 + la linea
+C 0xA3EE la lista de las cadenas
+C 0xA3F2 la primera linea de la pagina + la linea
+C 0xA3FA * 2
+C 0xA402 los tonos + el tono
+C 0xA40E a la pantalla
+C 0xA414 una vuelta de espera
+C 0xA41A se apunta si se pulso algo
+C 0xA420 pulsado?
+C 0xA426 si: se acabo
+C 0xA42C los creditos acabados: A110 = 0
+C 0xA432 por donde va la musica
+C 0xA435 > 0x2A?
+C 0xA43C si: se acabo la presentacion (sin tecla)
+C 0xA43F una tecla?
+C 0xA44B si: se apunta 1
+C 0xA454 ni una cosa ni otra: otra vez
+C 0xA457 se salio sin tecla?
+C 0xA464 si: la cancion 2 (TECHNOTRIS) para lo que sigue
+C 0xA46A la musica parada
+C 0xA46D vuelve 1 si se pulso algo
+L 0xA481 recuadro_letras Un recuadro alrededor de un trozo de pantalla dado en casillas de letras: alto en HL, ancho en DE, y en la pila la columna y la fila; pasa a puntos (columna * 8 - 2, fila * 10 - 2, ancho * 8 + 4, alto * 10 + 4) y lo pinta
+C 0xA481 el alto
+C 0xA484 el ancho
+C 0xA488 la vuelta, fuera de en medio
+C 0xA489 la fila...
+C 0xA48D ...y la columna
+C 0xA491 la vuelta, otra vez
+C 0xA492 la columna...
+C 0xA496 ...* 8...
+C 0xA49C ...- 2: la X de la esquina
+C 0xA4A1 la fila...
+C 0xA4A5 ...* 10...
+C 0xA4AB ...- 2: la Y
+C 0xA4B0 el ancho...
+C 0xA4B4 ...* 8...
+C 0xA4BA ...+ 4
+C 0xA4C1 el alto...
+C 0xA4C5 ...* 10...
+C 0xA4CB ...+ 4

@@ -1,0 +1,210 @@
+# Automaticos (tools/anota_disco.py): NO se toca a mano.
+C 0x6007 interrupcion_off: IE1 (R#0) e IE0 (R#1) apagados
+C 0x600A pantalla_on: R#1 bit 6 (BL)
+C 0x6012 cadena_pon: Pone la rutina HL en la ranura A (0-3) de la cadena de la interrupcion
+C 0x6024 lee_con_reintento: Lee el bloque DE (en L
+C 0x6030 lee_con_reintento: Lee el bloque DE (en L
+C 0x6033 canciones_ram: Lee los bloques 167, 168 y 169 (TECHNOTRIS, KARINKA y TROIKA) en 0x1000, 0x2000 
+C 0x6040 main: El programa en C
+C 0x6292 espera_tecla: (cambiada en el disco) Espera a que se pulse algo (en el cartucho SIN LLAMAR
+C 0x62B3 sonido_manda: Manda al motor la orden 0x80 + el efecto elegido por el switch (6CEF)
+C 0x62BC sonido_manda: Manda al motor la orden 0x80 + el efecto elegido por el switch (6CEF)
+C 0x62C5 sonido_manda: Manda al motor la orden 0x80 + el efecto elegido por el switch (6CEF)
+C 0x62CE sonido_manda: Manda al motor la orden 0x80 + el efecto elegido por el switch (6CEF)
+C 0x62D7 sonido_manda: Manda al motor la orden 0x80 + el efecto elegido por el switch (6CEF)
+C 0x62E0 sonido_manda: Manda al motor la orden 0x80 + el efecto elegido por el switch (6CEF)
+C 0x63B5 fundido_salida: Para la musica y oscurece la paleta en 8 pasos hasta negro
+C 0x63B8 pantalla_off: R#1 bit 6 a 0
+C 0x63CB imagen_cruda: Una pantalla entera desde el disco
+C 0x6429 musica_estado: Pregunta al motor (orden 8)
+C 0x6436 tecla_alguna: L = 1 si hay algo pulsado (cursores, espacio, mando...), 0 si no
+C 0x643C c_ne: HL = 1 si HL != DE, 0 si no
+C 0x6450 0x612A cancion
+C 0x645C 0x612A cancion
+C 0x6463 HL = la palabra de (HL)
+C 0x6467 musica_pon_disco: Pone la cancion 612A leyendola del disco (BA34
+C 0x6474 hmmm: HMMM (0xD0) copia un rectangulo de VRAM a VRAM (hacia la derecha y arriba)
+C 0x6477 espera_vdp: Espera a que acabe la orden del VDP en marcha (S#2 bit 0, CE) y deja R#15 en 0
+C 0x647A pon_screen8: R#0 = 0x0E (G7, SCREEN 8), pantalla encendida y la interrupcion (en el cartucho 
+C 0x647D pantalla_on: R#1 bit 6 (BL)
+C 0x7412 fundido_salida: Para la musica y oscurece la paleta en 8 pasos hasta negro
+C 0x7415 interrupcion_off: IE1 (R#0) e IE0 (R#1) apagados
+C 0x7418 disco_original: Comprueba el disquete
+C 0x741B interrupcion_on: El gancho (0x0038 y H.TIMI a B093) y el bit IE0 de R#1
+C 0x7421 imagen_cruda: Una pantalla entera desde el disco
+C 0x7456 marco_pon: Pinta el recuadro L (tabla B66C) en la casilla E de la eleccion
+C 0x7460 marco_borra: Borra el recuadro L de la casilla E (HMMV con el byte 0x22). El marco_borra del 
+C 0x7504 marco_guarda: Guarda lo que tapa el recuadro (HMMM al reves, a la copia escondida). El marco_g
+C 0x7518 marco_pon: Pinta el recuadro L (tabla B66C) en la casilla E de la eleccion
+C 0x7522 marco_borra: Borra el recuadro L de la casilla E (HMMV con el byte 0x22). El marco_borra del 
+C 0x7533 marco_pon: Pinta el recuadro L (tabla B66C) en la casilla E de la eleccion
+C 0x753D marco_borra: Borra el recuadro L de la casilla E (HMMV con el byte 0x22). El marco_borra del 
+C 0x75E1 marco_guarda: Guarda lo que tapa el recuadro (HMMM al reves, a la copia escondida). El marco_g
+C 0x75F5 marco_pon: Pinta el recuadro L (tabla B66C) en la casilla E de la eleccion
+C 0x75FF marco_borra: Borra el recuadro L de la casilla E (HMMV con el byte 0x22). El marco_borra del 
+C 0x76D1 musica_desde_ram: Pone la cancion 612A (2-4) copiandola de la RAM (A - 1) * 0x1000 a 0xC000 (las d
+C 0x77C5 musica_desde_ram: Pone la cancion 612A (2-4) copiandola de la RAM (A - 1) * 0x1000 a 0xC000 (las d
+C 0x77FD hmmm_01: HMMM (0xD0) copia un rectangulo de VRAM a VRAM
+C 0x7803 canciones_a_vram: 7 bloques desde HL a las lineas 0-111 de la VRAM
+C 0x780C 0x612A cancion
+C 0x781D recuadro_letras: Un recuadro alrededor de un trozo de pantalla dado en casillas de letras
+C 0x7835 lista_nombres: Pinta los 7 nombres de las canciones (la tabla de 7A01) uno por fila, en el colo
+C 0x7883 HL = la palabra de (HL)
+C 0x788B texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x7897 tecla_alguna: L = 1 si hay algo pulsado (cursores, espacio, mando...), 0 si no
+C 0x789D c_ne: HL = 1 si HL != DE, 0 si no
+C 0x78AF direccion_nueva_b: Como direccion_nueva (AB19) con la otra lista de teclas (AC6B)
+C 0x78B8 c_ne: HL = 1 si HL != DE, 0 si no
+C 0x78BE tecla_arriba_abajo: L = 5 si el cursor arriba (fila 8 bit 5), 1 si el cursor abajo (bit 6), 0 si nin
+C 0x78D6 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x78EC c_eq: HL = 1 si HL == DE, 0 si no
+C 0x78FC c_eq: HL = 1 si HL == DE, 0 si no
+C 0x7912 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x7922 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x7946 HL = la palabra de (HL)
+C 0x794E texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x7975 HL = la palabra de (HL)
+C 0x797D texto: Pinta la cadena DE en la casilla (X, Y de la pila) con el color HL
+C 0x7980 musica_para: El motor para (A = 1 con BC = 0)
+C 0x7987 0x612A cancion
+C 0x798A musica_desde_vram: Pone la cancion 612A sacandola de la VRAM (donde canciones_a_vram las dejo al em
+C 0x7990 musica_para: El motor para (A = 1 con BC = 0)
+C 0x799C hmmm: HMMM (0xD0) copia un rectangulo de VRAM a VRAM (hacia la derecha y arriba)
+C 0x79A2 0x612A cancion
+C 0x79A5 musica_pon_disco: Pone la cancion 612A leyendola del disco (BA34
+C 0x805F 0x84A4 variable de nombre_pide
+C 0x8066 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x806F 0x84A4 variable de nombre_pide
+C 0x8076 c_ne: HL = 1 si HL != DE, 0 si no
+C 0x8085 0x846F variable de nombre_letra, nombre_pide
+C 0x8089 0x84A4 variable de nombre_pide
+C 0x808E 0x84A0 variable de nombre_pide
+C 0x8095 letra_pinta: Pinta la letra de (pila) en la posicion DE con el color HL
+C 0x80A6 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x80B2 0x8494 variable de nombre_pide
+C 0x80B9 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x80C8 0x8496 variable de nombre_pide
+C 0x80CE 0x8494 variable de nombre_pide
+C 0x80D5 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x80DB 0x8496 variable de nombre_pide
+C 0x80DF 0x8496 variable de nombre_pide
+C 0x80E2 0x8496 variable de nombre_pide
+C 0x80E9 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x80EF 0x8494 variable de nombre_pide
+C 0x80F3 0x84A4 variable de nombre_pide
+C 0x80F6 nombre_letra: Pinta la letra elegida y mueve el cursor de la ventana del abecedario
+C 0x80F9 0x84A4 variable de nombre_pide
+C 0x80FF 0x8496 variable de nombre_pide
+C 0x8102 0x8494 variable de nombre_pide
+C 0x8109 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x8112 0x8494 variable de nombre_pide
+C 0x8118 0x8494 variable de nombre_pide
+C 0x811C 0x84A4 variable de nombre_pide
+C 0x811F nombre_letra: Pinta la letra elegida y mueve el cursor de la ventana del abecedario
+C 0x8122 0x84A4 variable de nombre_pide
+C 0x8128 0x84A4 variable de nombre_pide
+C 0x812F c_eq: HL = 1 si HL == DE, 0 si no
+C 0x8138 0x84A4 variable de nombre_pide
+C 0x813B 0x846F variable de nombre_letra, nombre_pide
+C 0x813F 0x84A4 variable de nombre_pide
+C 0x8144 0x849E variable de nombre_pide
+C 0x814B letra_pinta: Pinta la letra de (pila) en la posicion DE con el color HL
+C 0x814E 0x8294 puntero a la tabla de nombres
+C 0x8152 0x846B argumento de nombre_pide
+C 0x8158 HL = la palabra de (HL)
+C 0x815C 0x8490 variable de nombre_pide
+C 0x8162 0x846F variable de nombre_letra, nombre_pide
+C 0x8166 0x84A4 variable de nombre_pide
+C 0x8170 0x84A4 variable de nombre_pide
+C 0x8177 c_eq: HL = 1 si HL == DE, 0 si no
+C 0x8180 0x84A4 variable de nombre_pide
+C 0x8183 0x849A argumento de nombre_pide
+C 0x8187 0x849A argumento de nombre_pide
+C 0x818D 0x8294 puntero a la tabla de nombres
+C 0x8191 0x846B argumento de nombre_pide
+C 0x8197 HL = la palabra de (HL)
+C 0x819B 0x8490 variable de nombre_pide
+C 0x901F marcador_ronda: Pinta la ronda (HL) y la fase (DE)
+C 0x9033 marcador_ronda: Pinta la ronda (HL) y la fase (DE)
+C 0x9047 marcador_ronda: Pinta la ronda (HL) y la fase (DE)
+C 0x905B marcador_ronda: Pinta la ronda (HL) y la fase (DE)
+C 0x906F marcador_ronda: Pinta la ronda (HL) y la fase (DE)
+C 0x94B1 DE = HL
+C 0x953A DE = HL
+C 0x9562 DE = HL
+C 0x95F3 DE = HL
+C 0x96D5 DE = HL
+C 0x96E4 DE = HL
+C 0x9761 DE = HL
+C 0x9774 DE = HL
+C 0x97B6 DE = HL
+C 0x97C9 DE = HL
+C 0x98E4 DE = HL
+C 0x9A43 DE = HL
+C 0x9A97 DE = HL
+C 0x9AEE DE = HL
+C 0x9B00 DE = HL
+C 0x9B43 DE = HL
+C 0x9B55 DE = HL
+C 0x9BFE DE = HL
+C 0xA115 musica_inicia: Pone la musica
+C 0xA157 interrupcion_off: IE1 (R#0) e IE0 (R#1) apagados
+C 0xA15A interrupcion_on: El gancho (0x0038 y H.TIMI a B093) y el bit IE0 de R#1
+C 0xA16B presentacion_titulo: El titulo
+C 0xA1C4 hmmm_01: HMMM (0xD0) copia un rectangulo de VRAM a VRAM
+C 0xA21F recuadro_letras: Un recuadro alrededor de un trozo de pantalla dado en casillas de letras
+C 0xA268 creditos_linea_entra: Pinta la linea A9B8 de la pagina A9B6 con el tono A9BA (aparece)
+C 0xA30A creditos_linea_sale: Pinta la linea A9B8 de la pagina A9B6 con el tono A9BA, ahora bajando (la pagina
+C 0xA383 creditos_pagina_sig: La pagina siguiente empieza tantas lineas mas alla como tenia esta (A9BC += line
+C 0xA3C2 creditos_linea_7: Lo mismo con la fila 0x11 + linea para la pagina 7 (que no tiene lineas)
+C 0xA593 musica_pon_disco: Pone la cancion 612A leyendola del disco (BA34
+C 0xA5A0 hmmm: HMMM (0xD0) copia un rectangulo de VRAM a VRAM (hacia la derecha y arriba)
+C 0xA5A3 pon_screen7: R#0 = 0x0A (G6, SCREEN 7), pantalla encendida y la interrupcion (en el cartucho 
+C 0xA5A6 espera_vdp: Espera a que acabe la orden del VDP en marcha (S#2 bit 0, CE) y deja R#15 en 0
+C 0xAF72 0xD200 variable de vram_a_c000
+C 0xAF75 0xD202 variable de espera_vdp, interrupcion, lmmc
+C 0xAF78 0xD200 variable de vram_a_c000
+C 0xAF7C 0xD202 variable de espera_vdp, interrupcion, lmmc
+C 0xAF8E 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xAF91 0xD208 variable de pon_color, pon_paleta
+C 0xAF94 0xD20A variable de borra_pagina0, hmmc, hmmm
+C 0xAF9B 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xAF9F 0xD208 variable de pon_color, pon_paleta
+C 0xAFA3 0xD20A variable de borra_pagina0, hmmc, hmmm
+C 0xAFA8 0xD226 variable de hmmm, hmmv
+C 0xAFAE cadena_quita: Vacia la ranura A (0-3) de la cadena de la interrupcion (4 nops)
+C 0xAFB3 cadena_quita: Vacia la ranura A (0-3) de la cadena de la interrupcion (4 nops)
+C 0xAFB8 cadena_quita: Vacia la ranura A (0-3) de la cadena de la interrupcion (4 nops)
+C 0xAFBD cadena_quita: Vacia la ranura A (0-3) de la cadena de la interrupcion (4 nops)
+C 0xAFD8 0xD206 variable de borra_pagina0, espera_vdp, hmmc
+C 0xB2AE 0xD222 variable de hmmc, hmmc_lento, hmmm
+C 0xB697 DE = la palabra de (HL)
+C 0xB6A8 hmmm_01: HMMM (0xD0) copia un rectangulo de VRAM a VRAM
+C 0xB6B3 DE = la palabra de (HL)
+C 0xB6BA DE = la palabra de (HL)
+C 0xB6C5 hmmm: HMMM (0xD0) copia un rectangulo de VRAM a VRAM (hacia la derecha y arriba)
+C 0xB6D0 DE = la palabra de (HL)
+C 0xB6D7 DE = la palabra de (HL)
+C 0xB6E2 hmmv: HMMV
+C 0xB726 quita de la pila el argumento que se le paso
+C 0xB736 quita de la pila el argumento que se le paso
+C 0xB746 hmmc_lento: HMMC con la orden 0xF0 (A = 1
+C 0xB757 hmmc_lento: HMMC con la orden 0xF0 (A = 1
+C 0xB789 interrupcion_on: El gancho (0x0038 y H.TIMI a B093) y el bit IE0 de R#1
+C 0xB7B0 bufer_a_destino: Llego
+C 0xB7C7 bloque_rle: Lee el bloque DE en 0xC000 y lo descomprime a la VRAM (B7E2)
+C 0xB7CA quita de la pila el argumento que se le paso
+C 0xB7DF quita de la pila el argumento que se le paso
+C 0xB7FD c_rand: rand(HL)
+C 0xB996 0xB99C reloj (+9 por cuadro)
+C 0xB9D3 interrupcion_on: El gancho (0x0038 y H.TIMI a B093) y el bit IE0 de R#1
+C 0xB9E1 interrupcion_off: IE1 (R#0) e IE0 (R#1) apagados
+C 0xB9F9 interrupcion_on: El gancho (0x0038 y H.TIMI a B093) y el bit IE0 de R#1
+C 0xBA6D interrupcion_off: IE1 (R#0) e IE0 (R#1) apagados
+C 0xBA85 interrupcion_on: El gancho (0x0038 y H.TIMI a B093) y el bit IE0 de R#1
+C 0xBAA3 lee_con_reintento: Lee el bloque DE (en L
+C 0xBAAF lee_con_reintento: Lee el bloque DE (en L
+C 0xBABB lee_con_reintento: Lee el bloque DE (en L
+C 0xBAC0 interrupcion_off: IE1 (R#0) e IE0 (R#1) apagados
+C 0xBAE5 cadena_pon: Pone la rutina HL en la ranura A (0-3) de la cadena de la interrupcion
+C 0xBAE8 interrupcion_on: El gancho (0x0038 y H.TIMI a B093) y el bit IE0 de R#1

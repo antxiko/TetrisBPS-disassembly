@@ -1,0 +1,4 @@
+# Entradas a mano del motor de musica: las que nombra la tabla de ordenes (4264)
+0x4213  # orden_10
+0x424F  # orden_ret
+0x4217  # ret suelto

@@ -1,0 +1,414 @@
+# cargador: el bloque 1 del disquete (sectores 8-15), que el arranque lee en 0x0100 y ejecuta. Pone las ranuras y el
+# VDP, comprueba el disquete original (sector 41), ensena la pantalla de BPS (bloque 50) con "TM", y carga los graficos
+# fijos (bloque 67 en 0x4000) y el programa (bloques 55-60 en 0x6000-0xBFFF); salta a 0x6000. Lleva su propia copia de
+# la biblioteca del programa (VDP, teclado, mando, la proteccion), porque corre antes de que el programa este en la RAM.
+B 0x0100 ===== El cargador: la maquina, el disquete original, la pantalla de BPS y la carga del programa =====
+L 0x0100 cargador `jp 0103`: la entrada (el arranque salta a 0x0100)
+L 0x0103 cargador_inicio Sin interrupciones, la pila en 0xD800, y la RAM en las paginas 1 y 2 (la ranura de la pagina 3, que es RAM, puesta con ENASLT)
+C 0x0103 sin interrupciones
+C 0x0104 la pila bajo 0xD800
+C 0x0107 las ranuras de ahora (0xA8)...
+C 0x0109 ...se guardan en 0x0268
+C 0x010C la ranura de la pagina 3 (bits 6-7): la de la RAM
+C 0x010E bajada a los bits 0-1
+C 0x0110 EXPTBL: si esa ranura esta expandida
+C 0x0117 E = 0: sin subranura
+C 0x0119 expandida?
+C 0x011B no: A ya es la ranura
+C 0x011E si: SLTTBL, la subranura de la pagina 3...
+C 0x0124 ...bits 6-7...
+C 0x0128 ...a los bits 2-3...
+C 0x012A ...con el bit 7 de "expandida"
+C 0x012C + la ranura
+L 0x012D cargador_carga Con la RAM puesta en las paginas 1 y 2: el VDP, la interrupcion, el teclado al arrancar (prueba de sonido), el disquete original, la pantalla de BPS, los graficos fijos y el programa
+C 0x012D la pagina 1 (0x4000)...
+C 0x0131 ...ENASLT: RAM
+C 0x0135 la pagina 2 (0x8000)
+C 0x0138 ENASLT: RAM
+C 0x013C prepara_vdp_cargador: puertos, ganchos y registros
+C 0x013F pantalla_off: la pantalla apagada mientras se prepara
+C 0x0142 interrupcion_off: sin interrupciones del VDP
+C 0x0145 A = 0...
+C 0x0146 ...borra_pagina0: la pagina 0 de la VRAM a ceros
+C 0x0149 R#7 = 0: el borde negro
+C 0x0154 tecla_alguna: una tecla pulsada al arrancar?
+C 0x0157 L = 1 si si...
+C 0x0158 ...en 0x0000: el programa la pasa a A112 y abre la prueba de sonido
+C 0x015B disco_original: el sector 41 del disquete (si no es el bueno, no vuelve)
+C 0x015E el bloque 50 (0x32)...
+C 0x0161 ...la pantalla de BPS a la VRAM y la enciende (con la paleta de 02BC que puso prepara_vdp_cargador)
+C 0x0165 a la RAM de 0x4000...
+C 0x0168 ...el bloque 67 (0x43): los bloques de las piezas y las letras (lo mismo que la pagina 6 del cartucho)
+C 0x016B (BC = 0x4000)
+C 0x016E leer
+C 0x0171 la letra "T"...
+C 0x0173 ...color 7...
+C 0x0176 ...en X = 0xD8...
+C 0x0178 ...Y = 0x85
+C 0x017A pinta_letra_cargador
+C 0x017D la "M": "TM" junto al logotipo
+C 0x0186 pinta_letra_cargador
+C 0x0189 y el programa: el bloque 55 (0x37)...
+C 0x018F ...en 0x6000
+C 0x0192 leer
+C 0x0195 el 56 en 0x7000
+C 0x01A1 el 57 en 0x8000
+C 0x01AD el 58 en 0x9000
+C 0x01B9 el 59 en 0xA000
+C 0x01C5 el 60 en 0xB000
+C 0x01D1 al programa
+D 0x01D4 0x021A letra_cargador_vars Las variables de pinta_letra_cargador: 01D4 el color (y 01D5 el color en el nibble alto), 01D6 la posicion (X, Y), y 01DA el dibujo de la letra expandido (64 bytes: 16 x 8 puntos de 4 bits, para el HMMC)
+L 0x021A pinta_letra_cargador Pinta la letra A (codigo ASCII) en X = D, Y = E con el color C: su dibujo de 1 bit (de la tabla de letras del bloque 67, puntero en 4002) expandido a 4 bits por punto en 01DA y de alli a la pantalla con HMMC de 8 x 8. La pinta_letra del cartucho (809A)
+C 0x021A el color
+C 0x021E la posicion
+C 0x0222 de 0x20 (espacio) en adelante
+C 0x0224 * 4...
+C 0x0228 ...* 4: * 16, el largo de cada letra
+C 0x022C el puntero a las letras (4002, del bloque 67)
+C 0x0233 HL = el dibujo de la letra
+C 0x0234 el color...
+C 0x0237 ...* 16: en el nibble alto
+C 0x023B 0x01D5 = color << 4
+C 0x023E D = el color en el nibble alto, E = en el bajo
+C 0x0242 BC = el dibujo
+C 0x0244 a 01DA
+C 0x0247 16 bytes de dibujo
+C 0x0249 expande: 1 bit -> 4 bits con los colores de DE
+C 0x024C la posicion
+C 0x0250 8 x 8
+C 0x0254 desde 01DA
+C 0x0257 HMMC a la pantalla
+L 0x025B pantalla_disco Una pantalla comprimida en parejas desde el bloque HL (un solo bloque): la de BPS (bloque 50) al arrancar
+C 0x025B DE = el bloque
+C 0x025D lee el bloque en 0xC000
+C 0x0260 lo descomprime a la VRAM
+C 0x0263 y enciende la pantalla (02AB)
+D 0x0267 0x0269 ranuras_guardadas 0x0268: las ranuras (0xA8) que habia al entrar (cargador:0109)
+L 0x0269 bloque_c000 Lee el bloque DE en 0xC000; DE + 1
+C 0x0269 a 0xC000
+C 0x0270 leer
+C 0x0274 el bloque siguiente
+L 0x0276 rle_parejas_cargador Descomprime las parejas (cuantas, byte) de 0xC000 a la VRAM desde la direccion 0, hasta una cuenta 0 (la del programa es prog:B7E2)
+C 0x0276 VRAM 0x00000...
+C 0x027B ...para escribir
+C 0x027E desde 0xC000
+C 0x0281 la cuenta
+C 0x0282 0: se acabo
+C 0x0284 el byte
+C 0x0285 el puerto de datos del VDP
+C 0x0289 B = cuantas veces
+C 0x028A el byte
+C 0x028C a la VRAM...
+C 0x028E ...B veces
+C 0x0290 al siguiente par
+L 0x0293 lee_bloque_bc Lee el bloque DE en BC (para lee_bloque: HL = destino)
+C 0x0293 DE = el bloque (L)
+C 0x0294 HL = el destino (BC)
+C 0x0296 lee_bloque
+L 0x029A pantalla_off2 `call pantalla_off / ret` (SIN LLAMAR: ninguna referencia en el cargador)
+L 0x029E colores_v0 pon_color con A = 0 para C = 0x56 y 0x57 (SIN LLAMAR: ninguna referencia)
+L 0x02AB enciende `call pantalla_on / ret`: la pantalla encendida (pantalla_disco, 0263)
+L 0x02AF colores_v1 Igual que 029E con A = 1 (SIN LLAMAR: ninguna referencia)
+D 0x02BC 0x02DC paleta_cargador La paleta del cargador, 16 colores de 2 bytes (0RRR0BBB, 00000GGG): la pone pon_paleta (039E, 03B5) al final de prepara_vdp_cargador, y es la que tiene la pantalla de BPS
+L 0x02DC prepara_vdp_cargador Los puertos del VDP (de la BIOS, 0x0006/0x0007 por RDSLT) a D200-D20A, la cadena de la interrupcion vacia, el gancho de 0x0038 y H.TIMI a la interrupcion, y los registros: SCREEN 7 (R#0 = 0x0A), pantalla apagada, R#2 = 0x1F, borde 0, R#9 = 0x80 (212 lineas), R#19 = 0x64, R#21 = 0x3B, R#22 = 0x05. La prepara_vdp del cartucho (81F8)
+C 0x02DC la BIOS...
+C 0x02DF ...su byte 0x0006: el puerto de lectura del VDP
+C 0x02E2 RDSLT
+C 0x02E5 D200 y D202 a cero
+C 0x02EE D200 = el puerto de datos (lectura)
+C 0x02F1 D202 = el de estado (+1)
+C 0x02F8 el byte 0x0007: el de escritura
+C 0x02FB RDSLT
+C 0x02FE D204-D20A a cero
+C 0x030D D204 = datos (escritura)
+C 0x0311 D206 = registros (+1)
+C 0x0315 D208 = paleta (+2)
+C 0x0319 D20A = registros indirectos (+3)
+C 0x031C sin interrupciones
+C 0x031E R#15 puesto: 0
+C 0x0321 nada en marcha
+C 0x0324 las cuatro ranuras de la cadena de la interrupcion vacias
+C 0x0336 `ret` en D21E
+C 0x033B `jp` en 0x0038...
+C 0x0340 ...y en H.TIMI (FD9F)...
+C 0x0343 ...a la interrupcion del cargador
+C 0x034C R#0 = 0x0A: SCREEN 7 (G6)
+C 0x0354 (y en RG0SAV)
+C 0x035B R#1 = 0: pantalla apagada
+C 0x0366 R#2 = 0x1F: la pagina 0
+C 0x0371 R#7 = 0: el borde negro
+C 0x037B R#9 = 0x80: 212 lineas
+C 0x0386 R#19 = 0x64
+C 0x038E R#21 = 0x3B
+C 0x0396 R#22 = 0x05
+L 0x09C3 lee_bloque Lee el bloque DE (los sectores 8*DE a 8*DE+7) en HL (BDOS 0x2F, unidad A) y vuelve con HL 0x1000 mas alla. La misma que arranque:C037 y prog:B64D
+C 0x09C3 DE y HL se guardan
+C 0x09C5 el destino para el DTA
+C 0x09C6 pon_dta (099F)
+C 0x09C9 HL = el bloque
+C 0x09CA A = su byte alto: la unidad
+C 0x09CB HL = bloque * 8
+C 0x09D0 DE = el primer sector
+C 0x09D1 8 sectores
+C 0x09D3 la unidad
+C 0x09D4 BDOS 0x2F: leer sectores absolutos
+C 0x09D9 el destino...
+C 0x09DA ...4 KB mas alla
+L 0x099F pon_dta BDOS 0x1A: el DTA = HL
+L 0x09EE direccion_nueva_cargador La direccion pulsada (09ED la de antes): 0 si es la misma que en la vuelta anterior; espacio y arriba cambiados (1 <-> 4). La direccion_nueva del cartucho (898D)
+C 0x09EE la direccion pulsada
+C 0x09F1 direccion_pulsada
+C 0x09F6 nada?
+C 0x09FA 1 (espacio)...
+C 0x0A00 ...pasa a 4
+C 0x0A05 4 (arriba)...
+C 0x0A0A ...pasa a 1
+C 0x0A0C la de antes
+C 0x0A0F la misma?
+C 0x0A12 si: 0 (nada nuevo)
+C 0x0A16 no: se guarda como la de antes
+D 0x09ED 0x09EE direccion_antes La direccion de la vuelta anterior (09EE)
+L 0x0B75 disco_lee BDOS: DTA en 0C18 (funcion 0x1A) y lectura absoluta del sector 41 (funcion 0x2F, 1 sector, unidad A) con el gancho de errores del disco (DISKVE, F323) cambiado a 0BA7 mientras. La marca 0E18 empieza en 0xA7 (el byte bajo de la rutina de errores): si la lectura no da error, el disquete pasa. En el cartucho (prog:8B14) la misma rutina la pone a 0
+C 0x0B75 el DTA: 0C18
+C 0x0B78 BDOS 0x1A
+C 0x0B7D DISKVE, el gancho de errores del disco...
+C 0x0B80 ...se guarda
+C 0x0B81 DISKVE -> 0E19...
+C 0x0B87 ...y en 0E19 la rutina de errores (0BA7)
+C 0x0B8D la marca = 0xA7 (distinto de cero): leido sin error = disquete bueno
+C 0x0B91 el sector 41
+C 0x0B94 H = 1 sector, L = la unidad A
+C 0x0B97 BDOS 0x2F
+C 0x0B9C DISKVE como estaba
+D 0x0C18 0x0E18 sector41 El bufer del sector 41 (512 bytes): en el disco son ceros; al arrancar, disco_lee deja aqui el sector 41 (sobre todo 0xE5, con "HPR-0006" en +0xF0 y suma 0xE9)
+D 0x0E18 0x0E1B disco_vars 0E18: la marca del disquete original; 0E19: el gancho de errores (la palabra a la que apunta DISKVE)
+# ---- comentarios de la copia de la biblioteca (las ordenes del VDP) ----
+C 0x0409 se guardan los registros
+C 0x0414 H = el R#15 que habia
+C 0x0415 R#15 = 0...
+C 0x041A ...para leer S#0
+C 0x0420 L = el puerto de registros
+C 0x0425 S#0 (y con eso se reconoce la interrupcion)
+C 0x042A C = el puerto de registros otra vez
+C 0x042B R#15 como estaba
+C 0x04DB se guardan los registros
+C 0x04DF A * 2: la entrada de la paleta
+C 0x04E0 E = A * 2
+C 0x04E1 sin interrupciones mientras se escribe al VDP
+C 0x04EB al R#16
+C 0x04EF otra vez con interrupciones
+C 0x04F0 DE = A * 2
+C 0x04F5 HL = la entrada A de la paleta (02BC)
+C 0x04FB al puerto de la paleta
+C 0x04FF al puerto de la paleta
+C 0x0517 H = la direccion de VRAM, bits 14-15 a B (con lo que trajera de A)
+C 0x0519 al R#14
+C 0x0525 A = los bits altos (R#14)
+C 0x052B R#14...
+C 0x052D ...= 0x8E
+C 0x0534 el byte bajo de la direccion
+C 0x0537 el alto, con el bit de escribir (0x40) sumado en A
+C 0x057B L = el byte con que se rellena (A)
+C 0x0583 sin interrupciones
+C 0x058D el puerto de registros indirectos (R#17 los va contando)
+C 0x0592 R#36-37: DX = 0
+C 0x0596 R#38: DY = 0...
+C 0x0598 R#39: la pagina (H)
+C 0x059A R#40-41: NX = 0 (512: todo el ancho)
+C 0x059E NY = 0xD4 (212 lineas)
+C 0x05A0 R#42
+C 0x05A2 R#43
+C 0x05A4 R#44: el byte del relleno
+C 0x05A6 R#45: ARG = 0
+C 0x05AC se recuperan HL y BC
+C 0x05BF BC (el tamano) dos veces en la pila
+C 0x05C1 A (la pagina) a la pila
+C 0x05C2 que acabe la orden de antes
+C 0x05C6 R#17 = 0x24: R#36 en adelante, con autoincremento
+C 0x05CC R#17...
+C 0x05D3 el puerto de registros indirectos
+C 0x05D7 A = 0, B = 0
+C 0x05DC R#36: DX bajo
+C 0x05DE R#37: DX alto (el bit que salio)
+C 0x05E0 A = la pagina
+C 0x05E1 R#38: DY = E
+C 0x05E3 R#39: la pagina
+C 0x05E5 DE = el tamano
+C 0x05E7 NX = D * 2
+C 0x05EA R#40: NX bajo
+C 0x05EC R#41: NX alto
+C 0x05EE R#42: NY = E
+C 0x05F0 R#43: 0
+C 0x05F4 R#44
+C 0x05F6 R#45: ARG = 0
+C 0x05F8 la orden...
+C 0x05FB ...R#46: empieza
+C 0x0602 R#17 = 0xAC: R#44 fijo
+C 0x0628 BC (el tamano) a la pila
+C 0x0629 A (la pagina) a la pila
+C 0x062A que acabe la orden de antes
+C 0x062E R#17 = 0x24: R#36 en adelante, con autoincremento
+C 0x063B el puerto de registros indirectos
+C 0x063F A = 0, B = 0
+C 0x0641 DX = D * 2 (en SCREEN 7 un byte son 2 puntos)
+C 0x0644 R#36: DX bajo
+C 0x0646 R#37: DX alto
+C 0x0648 A = la pagina
+C 0x0649 R#38: DY = E
+C 0x064B R#39: la pagina
+C 0x064D DE = el tamano
+C 0x064F NX = D * 2
+C 0x0652 R#40
+C 0x0654 R#41
+C 0x0656 R#42: NY = E
+C 0x0658 R#43: 0
+C 0x065A el primer byte...
+C 0x065C ...R#44
+C 0x065E R#45: ARG = 0
+C 0x0660 la orden (LMMC con su operacion)...
+C 0x0663 ...R#46: empieza
+C 0x066A R#17 = 0xAC: R#44 fijo para los demas
+C 0x0672 R#15 = 2...
+C 0x0676 ...para leer S#2 (TR: listo para otro byte)
+C 0x06F6 BC (el tamano) a la pila
+C 0x06F7 que acabe la orden de antes
+C 0x0701 R#17...
+C 0x0708 el puerto de registros indirectos
+C 0x070C A = 0, B = 0
+C 0x070E SX = D * 2
+C 0x0711 R#32: SX bajo
+C 0x0713 R#33: SX alto
+C 0x0715 R#34: SY = E
+C 0x0717 la pagina de origen...
+C 0x071A ...R#35
+C 0x071D DX = H * 2
+C 0x0720 R#36: DX bajo
+C 0x0722 R#37: DX alto
+C 0x0724 R#38: DY = L
+C 0x0726 la pagina de destino...
+C 0x0729 ...R#39
+C 0x072B DE = el tamano
+C 0x072D NX = D * 2
+C 0x0730 R#40
+C 0x0732 R#41
+C 0x0734 R#42: NY = E
+C 0x0736 R#43: 0
+C 0x0738 R#44: 0
+C 0x073A el ARG (la direccion)...
+C 0x073D ...R#45
+C 0x0742 R#46: la orden, que empieza
+C 0x0746 A (la orden) y BC a la pila
+C 0x0748 que acabe la orden de antes
+C 0x074C R#17 = 0x24: R#36 en adelante
+C 0x0758 el puerto de registros indirectos
+C 0x075D B = la X de partida
+C 0x075E DX = H * 2
+C 0x0761 R#36
+C 0x0763 R#37
+C 0x0766 R#38: DY = L
+C 0x0768 R#39: 0
+C 0x076A la X de partida...
+C 0x076B ...- la de llegada: el largo en X
+C 0x076C hacia la izquierda (bit 2 de ARG) si sale positivo
+C 0x0771 si no, hacia la derecha...
+C 0x0773 ...y el largo en positivo
+C 0x07BD A (el color) a la pila
+C 0x07BE que acabe la orden de antes
+C 0x07C2 R#17 = 0x24: R#36 en adelante, con autoincremento
+C 0x07CF el puerto de registros indirectos
+C 0x07D3 A = 0, B = 0
+C 0x07D5 DX = D * 2
+C 0x07D8 R#36
+C 0x07DA R#37
+C 0x07DC A = la pagina
+C 0x07DD R#38: DY = E
+C 0x07DF R#39
+C 0x07E1 DE = el tamano
+C 0x07E3 NX = D * 2
+C 0x07E6 R#40
+C 0x07E8 R#41
+C 0x07EA R#42: NY = E
+C 0x07EC R#43: 0
+C 0x07EE el color...
+C 0x07EF ...R#44
+C 0x07F1 ARG...
+C 0x07F4 ...R#45
+C 0x07F6 R#46: la orden (L), que empieza
+C 0x08E0 B = la pagina
+C 0x08E1 0x50 | C: la orden
+C 0x08E5 a la pila
+C 0x08E6 que acabe la orden de antes
+C 0x08EA R#17 = 0x24
+C 0x08F6 el puerto de registros indirectos
+C 0x08FA R#36: E
+C 0x08FC R#37: D
+C 0x08FE R#38: L
+C 0x0900 R#39: H
+C 0x0902 R#17 = 0x2C: R#44 en adelante
+C 0x090F el puerto de registros indirectos
+C 0x0913 H = la pagina, L = la orden
+C 0x0914 R#44: la pagina
+C 0x0917 R#45: 0
+C 0x0919 R#46: la orden, que empieza
+C 0x0931 registro 15 del PSG: que mando
+C 0x0933 registro 14...
+C 0x0935 ...lo que llega del mando
+C 0x0937 BC = 0x00nn
+C 0x0939 la tabla de las 16 direcciones (0948)
+C 0x093E a 1: pulsado
+C 0x093F las 4 direcciones
+C 0x0942 HL = tabla + las direcciones
+C 0x0944 se recuperan HL y BC
+# ---- datos y restos del cargador ----
+D 0x0457 0x0458 cuenta_interrupcion La cuenta de 0 a 16 que la interrupcion sube en cada cuadro (0440-044D)
+L 0x053E ret_suelto_053e Un segundo `ret` detras del de 053D: nadie llega aqui
+D 0x0622 0x0628 lmmc_op_hueco Bytes sin uso entre rutinas (como el cartucho en 853D)
+L 0x0699 lmmm_op_00 (copia de la de prog) LMMM (0x90 | op) con DIX = 0, DIY = 1 (SIN LLAMAR: ninguna referencia en el cargador)
+C 0x0699 la orden 0x90 con la operacion logica
+C 0x069B se guarda
+L 0x06A1 lmmm_op_10 (copia de la de prog) LMMM, DIX = 1, DIY = 0 (SIN LLAMAR)
+L 0x06A9 lmmm_op_11 (copia de la de prog) LMMM, DIX = 1, DIY = 1 (SIN LLAMAR)
+L 0x06B1 lmmm_op_0 (copia de la de prog) LMMM, DIX = 0, DIY = 0 (SIN LLAMAR)
+D 0x086D 0x0874 expande_hueco Bytes sin uso entre rutinas (como el cartucho en 8788)
+D 0x0948 0x0958 mando_tabla Los 16 valores de los 4 bits de direccion del mando en 0-8 como GTSTCK (1 arriba, 3 derecha, 5 abajo, 7 izquierda); la tabla del cartucho en 8863
+L 0x09A6 escribe_bloque_cargador (copia) Escribe 4 KB de HL en el bloque DE (BDOS 0x30). NADIE LA LLAMA (ninguna referencia en el cargador): la misma que prog:B630
+C 0x09B7 la funcion 0x30: escribir
+D 0x0ADD 0x0AE6 mando_a_tecla De la palanca (0-8) al codigo del juego: 0, 5 (arriba), 0, 3 (derecha), 0, 4 (abajo), 0, 2 (izquierda), 0; la del cartucho en 8A7C
+L 0x0B13 direccion_nueva_b (copia de la de prog) Como direccion_nueva con la otra lista de teclas (0B40) (SIN LLAMAR: ninguna referencia en el cargador)
+L 0x0B40 direccion_pulsada_b (copia de la de prog) La primera tecla pulsada de la lista: tecla_2, 3, 4, (0AFE), 5, 6 y el mando (direccion_pulsada_b del cartucho)
+D 0x0C10 0x0C18 marca_disco "HPR-0006": la firma que disco_marca busca 0xF0 bytes mas alla del principio del sector
+D 0x0E1B 0x1100 resto_bloque1 El final del bloque 1, que nadie lee ni ejecuta: ceros y, desde 0E80, bytes con forma de codigo Z80 (llamadas a 06B9, 02F5 y 02ED, variables en 032C-0330) que no estan en el cartucho, y los textos "Not file name" (0FF3), "File not found" (1001) y "Program Ok." (1012): restos de otro programa, uno que trabaja con ficheros, que estaban en la memoria al grabar el bloque. Nadie los usa
+C 0x06A1 la orden 0x90 con la operacion logica
+C 0x06A3 se guarda
+C 0x06A6 a la parte comun
+C 0x06A9 la orden 0x90 con la operacion logica
+C 0x06AB se guarda
+C 0x06AE a la parte comun
+C 0x06B1 la orden 0x90 con la operacion logica
+C 0x06B3 se guarda
+C 0x06B6 a la parte comun
+C 0x069E a la parte comun
+C 0x09A6 DE y HL se guardan
+C 0x09A9 el DTA = HL
+C 0x09AD la unidad
+C 0x09AE HL = bloque * 8: el primer sector
+C 0x09B4 8 sectores
+C 0x09B9 BDOS
+C 0x09BD 4 KB mas alla
+C 0x0B13 la direccion pulsada (de la otra lista)
+C 0x0B16 direccion_pulsada_b
+C 0x0B1B nada?
+C 0x0B1F 1 (espacio)...
+C 0x0B25 ...pasa a 4
+C 0x0B2A 4 (arriba)...
+C 0x0B2F ...pasa a 1
+C 0x0B31 la de antes
+C 0x0B37 la misma: 0
+C 0x0B3B se guarda
+C 0x0B40 tecla_2
+C 0x0B46 tecla_3
+C 0x0B4C tecla_4
+C 0x0B52 0AFE
+C 0x0B58 tecla_5
+C 0x0B5E tecla_6
+C 0x0B64 el mando

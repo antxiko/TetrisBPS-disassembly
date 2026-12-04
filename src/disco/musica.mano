@@ -1,0 +1,8 @@
+# musica del disquete: los bloques 164-165 que el programa lee en 0x4000-0x5FFF (prog:6024 y 6030). Es el motor de
+# Goblin Sound del cartucho (la pagina 3, que alli corre en 0x1000) 0x3000 mas arriba: sus 67 rutinas emparejadas estan
+# todas a esa distancia (tools/disco_rom.py). Las notas son las del cartucho con las direcciones movidas.
+D 0x4264 0x42A4 ordenes Las 16 ordenes del motor: dos palabras cada una (la rutina al momento y la de la cola); la tabla del cartucho en 1264 con todos los punteros 0x3000 mas arriba
+D 0x47A5 0x47C5 partitura_ordenes Las 16 ordenes de la partitura (F0 llamar, F1 saltar, F2 volver, F3 condicion, F4 salto condicionado, F5 tempo, F6 volumen, F7 instrumento...): la del cartucho en 17A5, con los punteros 0x3000 mas arriba
+D 0x5B20 0x6000 resto_bloque165 El final del bloque 165, que el motor no usa: ceros (5B20-5B7F), los mismos 400 bytes que el cartucho lleva en p04:46A0-482F (el final de TECHNOTRIS y el trozo de partitura que no lee ninguna pista; 5B80-5D0F), ceros, y 640 bytes con forma de codigo del motor (saltos a 1Dxx, las direcciones de cuando corre en 0x1000) que tambien estan en el bloque 166 desde +0xD80 (5D80-5FFF): lo que habia en la memoria al grabar
+L 0x4213 orden_10 Orden 10: A = (4042), si hay FM (la del cartucho en 1213)
+L 0x4217 ret_suelto_4217 Un segundo `ret` que nadie alcanza

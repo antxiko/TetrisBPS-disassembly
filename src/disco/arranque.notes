@@ -1,0 +1,27 @@
+B 0xC000 ===== Sector 0: la cabecera del disco (la de un disco de 720 KB) y el arranque del juego =====
+D 0xC000 0xC01E cabecera "MSX_04  ": jp $ (EB FE) / nop, nombre, y los datos del disco: 512 bytes por sector, 2 por grupo, 1 reservado, 2 FAT de 3 sectores, 112 entradas de directorio, 1440 sectores (0x05A0), medio 0xF9, 9 sectores por pista, 2 caras. El directorio esta vacio: el disco no lleva ficheros
+L 0xC01E arranca El arranque: la primera llamada (Cy = 0) vuelve; la segunda lee el bloque 1 (sectores 8-15) en 0x0100 y salta alli (el cargador)
+C 0xC01E Cy = 0: la primera llamada del MSX, sin el DOS todavia: se vuelve sin hacer nada
+C 0xC01F con Cy = 1 el DOS ya esta: RAM en las cuatro paginas
+C 0xC020 la pila bajo 0xD000
+C 0xC023 DE = 1: el bloque 1
+C 0xC027 a 0x0100, en la RAM de la pagina 0
+C 0xC02A lee_bloque: 8 sectores
+C 0xC02D al cargador (bloque 1)
+L 0xC030 pon_dta BDOS 0x1A: el DTA (donde deja lo leido) = DE
+C 0xC030 DE = HL: el destino
+C 0xC031 funcion 0x1A del BDOS
+C 0xC036 (lo mismo que cargador:099F y prog:B629)
+L 0xC037 lee_bloque Lee el bloque DE (4 KB: los sectores 8*DE a 8*DE+7) en HL por el BDOS (funcion 0x2F, unidad A) y vuelve con HL 0x1000 mas alla (el bloque siguiente). La misma rutina que cargador:09C3 y prog:B64D
+C 0xC039 el destino, para el DTA
+C 0xC03A pon_dta
+C 0xC03D HL = el bloque
+C 0xC03E A = el byte alto del bloque (H): la unidad que se pasa en L (0 = A)
+C 0xC03F HL = bloque * 8: el primer sector
+C 0xC044 DE = el primer sector
+C 0xC045 H = 8 sectores
+C 0xC047 L = A (0: la unidad A)
+C 0xC048 BDOS 0x2F: leer sectores absolutos
+C 0xC04D el destino...
+C 0xC04E ...mas 4 KB: el sitio del bloque siguiente
+D 0xC054 0xC200 resto_sector0 El resto del sector, que nadie lee (el programa solo usa C01E-C053): ceros y, desde C080, tiras de bytes 0x11 cortadas por 0x70, 0x71 y 0x17, con forma de puntos de SCREEN 7 (dos puntos del color 1). Lo que habia en la memoria cuando se escribio el sector

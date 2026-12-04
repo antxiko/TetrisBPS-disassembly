@@ -1,0 +1,23 @@
+# Entradas a mano del programa del disco: codigo que ni la cobertura ni el emparejado con el cartucho alcanzan.
+0x62D1  # caso 3 del switch de 62A0 (la tabla de saltos lo nombra)
+0x6426  # jp 6446 suelto tras un ret (nadie salta aqui)
+0x6707  # ret suelto
+0x70BA  # resto de codigo de C sin referencias
+0x7E87  # resto de codigo de C sin referencias
+0x805C  # jp 8085 suelto
+0x807F  # jp 8085 suelto
+0x8082  # jp 8125 suelto
+0x81A8  # resto de codigo de C sin referencias
+0xB1C8  # ret suelto
+0xB2AC  # resto de una orden del VDP
+0xB630  # escribe_bloque: BDOS 0x30, sin llamar
+0xB66A  # ret
+0xB66B  # ret
+0xB7FD  # call BAFD / ret, sin referencias
+0xB801  # ret
+0xB8F8  # resto sin referencias
+0xB99E  # jr $ (cuelgue) sin llamar
+0xB9A0  # ret
+0xB9A1  # ret
+0xB9A2  # ret
+0xB9A3  # ret

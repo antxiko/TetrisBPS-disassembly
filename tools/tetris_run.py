@@ -30,7 +30,8 @@ SLOT_CART = 1
 class Tetris(Partida):
     def __init__(self, rom=None):
         if rom is None:
-            rom = open(os.path.join(RAIZ, "tetris.rom"), "rb").read()
+            # TETRIS_ROM: otra ROM (la del cartucho con algo cambiado, para cotejar una variante)
+            rom = open(os.environ.get("TETRIS_ROM", os.path.join(RAIZ, "tetris.rom")), "rb").read()
         super().__init__(rom, msx2=True)
         for v, b in ((0x4000, 0), (0x6000, 1), (0x8000, 2), (0xA000, 3)):
             self.pon_banco(v, b)
