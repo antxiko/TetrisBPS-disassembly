@@ -53,7 +53,7 @@ The cartridge keeps the same routine (prog:8B07), with nobody calling it and the
 
 ## Reading the disk
 
-The disk has no files: everything is read in 4 KB blocks (8 sectors) through the BDOS. Before each read the program writes two marks at the end of the buffer (`0xCFFC = 0x675F`, `0xCFFE = 0xF136`); if they are still there afterwards, the read brought nothing, so it waits for a key and tries again (prog:B75F). There is also a routine that **writes** a block (BDOS 0x30, prog:B630 and its copy at cargador:09A6) that nobody calls.
+The disk has no files: everything is read in 4 KB blocks (8 sectors) through the BDOS. Before each read the program writes two marks at the end of the buffer (`0xCFFC = 0x675F`, `0xCFFE = 0xF136`); if they are still there afterwards, the read brought nothing, so it waits for a key and tries again (prog:B75F). There is also a routine that **writes** a block (BDOS 0x30, prog:B630 and its copy at cargador:09A6) that nobody calls. They are the program's only writes, so **the high scores are not saved to disk**: as on the cartridge, they are lost when switching off.
 
 ## What is on the disk and never read
 

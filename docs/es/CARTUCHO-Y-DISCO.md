@@ -53,7 +53,7 @@ El cartucho conserva la misma rutina (prog:8B07), sin nadie que la llame y con l
 
 ## Leer el disco
 
-El disco no tiene ficheros: todo se lee por bloques de 4 KB (8 sectores) con la BDOS. Antes de cada lectura el programa escribe dos marcas al final del b&uacute;fer (`0xCFFC = 0x675F`, `0xCFFE = 0xF136`); si despu&eacute;s siguen all&iacute;, la lectura no ha tra&iacute;do nada, as&iacute; que espera una tecla y lo vuelve a intentar (prog:B75F). Hay tambi&eacute;n una rutina que **escribe** un bloque (BDOS 0x30, prog:B630 y su copia en cargador:09A6) que nadie llama.
+El disco no tiene ficheros: todo se lee por bloques de 4 KB (8 sectores) con la BDOS. Antes de cada lectura el programa escribe dos marcas al final del b&uacute;fer (`0xCFFC = 0x675F`, `0xCFFE = 0xF136`); si despu&eacute;s siguen all&iacute;, la lectura no ha tra&iacute;do nada, as&iacute; que espera una tecla y lo vuelve a intentar (prog:B75F). Hay tambi&eacute;n una rutina que **escribe** un bloque (BDOS 0x30, prog:B630 y su copia en cargador:09A6) que nadie llama. Son las &uacute;nicas escrituras del programa, as&iacute; que **los r&eacute;cords no se guardan en el disco**: como en el cartucho, se pierden al apagar.
 
 ## Lo que hay en el disco y no se lee
 
